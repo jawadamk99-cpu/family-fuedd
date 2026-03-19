@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Feud</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Passion+One:wght@400;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Cairo',sans-serif; background:#000d2e; color:#fff; width:100vw; height:100vh; overflow:hidden; user-select:none; }
+
+/* DOT BG */
+#dot-bg { position:fixed; inset:0; z-index:0; background:radial-gradient(ellipse at 50% 50%, #002a7a 0%, #001045 40%, #000820 100%); }
+#dotCanvas { width:100%; height:100%; position:absolute; inset:0; }
+#bgRings { position:absolute; inset:0; pointer-events:none; }
+#bgRays  { position:absolute; inset:0; pointer-events:none; opacity:.15; }
+
+/* ═══ INTRO ═══ */
+#intro {
+  position:fixed; inset:0; z-index:50;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+#intro.hide { animation:introOut 0.7s ease-in forwards; }
+@keyframes introOut { to { opacity:0; transform:scale(1.08); pointer-events:none; } }
+
+.logo-wrap { animation:logoIn 0.9s cubic-bezier(.22,1,.36,1) .2s both; }
+@keyframes logoIn { from { transform:scale(.3) rotate(-10deg); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+.logo-outer {
+  position:relative; width:480px; height:220px;
+  display:flex; align-items:center; justify-content:center;
+}
+.logo-ring {
+  position:absolute; inset:0; border-radius:50%;
+  border:7px solid #FFB800;
+  box-shadow:0 0 30px #FFB800, 0 0 60px #FF8C0050, inset 0 0 20px #FF8C0020;
+  animation:ringGlow 2s ease-in-out infinite alternate;
+}
+@keyframes ringGlow {
+  from { box-shadow:0 0 20px #FFB800,0 0 40px #FF8C0050; }
+  to   { box-shadow:0 0 45px #FFB800,0 0 90px #FF8C0080; }
+}
+.logo-side {
+  position:absolute; width:75px; height:55px;
+  background:linear-gradient(135deg,#001a4a,#002b7a);
+  border:3px solid #FFB800; border-radius:8px;
+  box-shadow:0 0 12px #FFB80050;
+}
+.logo-side.L { left:-18px; }
+.logo-side.R { right:-18px; }
+.logo-top-sq {
+  position:absolute; top:-25px; left:50%; transform:translateX(-50%);
+  width:46px; height:24px;
+  background:linear-gradient(135deg,#001a4a,#002b7a);
+  border:3px solid #FFB800; border-radius:6px;
+  box-shadow:0 0 10px #FFB80050;
+}
+.logo-center {
+  position:relative; z-index:2;
+  background:linear-gradient(160deg,#003399,#001166,#000d55);
+  border:4px solid #FFB800; border-radius:16px;
+  padding:14px 32px 12px; text-align:center; min-width:260px;
+  box-shadow:0 0 30px #FFB80070, inset 0 0 25px rgba(0,50,200,.4);
+}
+.lf { font-family:'Passion One',sans-serif; font-size:54px; font-weight:700; letter-spacing:4px; display:block; line-height:1;
+  background:linear-gradient(180deg,#fff 0%,#FFE066 40%,#FFB800 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 6px #FFB800); }
+.ll { font-family:'Cairo',sans-serif; font-size:20px; font-weight:900; color:#00ddff; letter-spacing:2px;
+  text-shadow:0 0 12px #00ddff; display:block; margin-top:2px; }
+
+.start-btn {
+  margin-top:40px; font-family:'Cairo',sans-serif; font-size:20px; font-weight:900;
+  padding:15px 54px; background:linear-gradient(135deg,#FFB800,#FF6600); color:#000;
+  border:none; border-radius:50px; cursor:pointer;
+  box-shadow:0 0 30px #FFB80060; letter-spacing:2px;
+  animation:logoIn 0.9s cubic-bezier(.22,1,.36,1) .7s both, btnPulse 1.5s ease-in-out infinite alternate;
+  transition:transform .2s;
+}
+.start-btn:hover { transform:scale(1.06); }
+@keyframes btnPulse { from{box-shadow:0 0 20px #FFB80060} to{box-shadow:0 0 50px #FFB800} }
+
+/* ═══ GAME ═══ */
+#game { position:fixed; inset:0; z-index:10; display:none; flex-direction:column; align-items:center; justify-content:flex-start; padding:6px 10px 4px; gap:6px; }
+#game.active { display:flex; }
+
+/* top logo bar */
+#top-bar { width:100%; max-width:1100px; display:flex; align-items:center; justify-content:center; height:44px; }
+.g-logo { font-family:'Passion One',sans-serif; font-size:32px; letter-spacing:3px;
+  background:linear-gradient(180deg,#fff,#FFB800); -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 8px #FFB800); }
+.g-logo em { -webkit-text-fill-color:#00ddff; font-style:normal; font-size:13px; letter-spacing:5px; margin-right:6px; }
+
+/* scoreboard */
+#scoreboard { width:100%; max-width:1100px; display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:stretch; }
+
+.team-panel {
+  background:linear-gradient(160deg,#001a5c,#000e3a);
+  border:2px solid rgba(255,184,0,.25); border-radius:14px;
+  padding:8px 14px; display:flex; flex-direction:column; align-items:center; gap:3px; position:relative; overflow:hidden;
+}
+#t1p { border-color:rgba(200,40,40,.4); }
+#t2p { border-color:rgba(0,80,200,.4); }
+.tn-row { display:flex; align-items:center; gap:7px; }
+.tn { font-size:22px; font-weight:900; cursor:pointer; transition:color .2s; }
+.tn:hover { color:#FFB800; }
+.ei { font-size:12px; opacity:.5; cursor:pointer; }
+.ei:hover { opacity:1; }
+.ts-big { font-size:50px; font-weight:900; color:#FFB800; text-shadow:0 0 18px #FFB80070; line-height:1; transition:transform .3s; }
+
+.award-btn {
+  font-family:'Cairo',sans-serif; font-weight:700; font-size:14px;
+  padding:8px 22px; border:none; border-radius:18px; cursor:pointer; transition:all .2s; letter-spacing:1px; margin-top:1px;
+}
+#ab1 { background:linear-gradient(135deg,#cc2200,#8a1500); color:#fff; box-shadow:0 3px 10px rgba(200,50,0,.35); }
+#ab2 { background:linear-gradient(135deg,#0044cc,#002888); color:#fff; box-shadow:0 3px 10px rgba(0,80,200,.35); }
+.award-btn:hover { transform:scale(1.06); filter:brightness(1.2); }
+
+#cp {
+  background:linear-gradient(160deg,#001a5c,#000e3a);
+  border:2px solid rgba(255,184,0,.35); border-radius:14px;
+  padding:6px 18px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  min-width:130px; box-shadow:0 0 16px rgba(255,184,0,.08);
+}
+.cp-lbl { font-size:9px; color:#FFB800; letter-spacing:3px; text-transform:uppercase; }
+.cp-val { font-size:38px; font-weight:900; color:#fff; }
+#wr { display:flex; gap:7px; margin-top:2px; }
+.xi { width:26px; height:26px; border-radius:50%; border:2px solid rgba(255,60,60,.2); display:flex; align-items:center; justify-content:center; font-size:15px; color:transparent; transition:all .3s; }
+.xi.on { border-color:#ff3c3c; color:#ff3c3c; background:rgba(255,60,60,.15); box-shadow:0 0 10px rgba(255,60,60,.5); }
+
+/* question board */
+#qb {
+  width:100%; max-width:1100px;
+  background:linear-gradient(160deg,#001a5c,#000e3a);
+  border:2px solid rgba(255,184,0,.25); border-radius:14px;
+  padding:12px 22px; display:flex; align-items:center; justify-content:space-between; gap:14px;
+}
+#qc { font-size:10px; color:#FFB800; letter-spacing:2px; white-space:nowrap; }
+#qt { flex:1; text-align:center; font-size:21px; font-weight:700; line-height:1.4; transition:filter .3s,opacity .3s; }
+#qt.blur { filter:blur(10px); opacity:.35; }
+#sqb {
+  font-family:'Cairo',sans-serif; font-size:11px; font-weight:700; padding:6px 12px;
+  background:rgba(0,100,255,.2); border:1.5px solid rgba(0,150,255,.35); color:#66aaff;
+  border-radius:8px; cursor:pointer; white-space:nowrap; transition:all .2s;
+}
+#sqb:hover { background:rgba(0,100,255,.4); color:#fff; }
+
+/* answers */
+#ag { width:100%; max-width:1100px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+.ac {
+  background:linear-gradient(135deg,#0d1f55,#091540);
+  border:2px solid rgba(0,80,200,.25); border-radius:11px;
+  height:76px; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; position:relative;
+  transition:border-color .2s, transform .15s;
+}
+.ac:hover:not(.rev) { border-color:rgba(0,150,255,.5); transform:scale(1.01); }
+.an { position:absolute; right:12px; font-size:30px; font-weight:900; color:rgba(255,255,255,.09); font-family:'Passion One',sans-serif; line-height:1; }
+.ai { display:flex; align-items:center; gap:11px; opacity:0; transform:scale(.8); transition:opacity .3s,transform .3s; }
+.ac.rev .ai { opacity:1; transform:scale(1); }
+.ap { background:linear-gradient(135deg,#FFB800,#FF7700); color:#000; font-weight:900; font-size:18px; border-radius:7px; padding:4px 9px; min-width:40px; text-align:center; box-shadow:0 2px 8px rgba(255,184,0,.35); flex-shrink:0; }
+.al { font-size:17px; font-weight:700; }
+
+@keyframes cellRev {
+  0%   { background:#001a5c; transform:perspective(500px) rotateX(-90deg); opacity:0; }
+  55%  { background:#0a4a8a; }
+  100% { background:linear-gradient(135deg,#0a3a20,#062a16); transform:perspective(500px) rotateX(0); opacity:1; border-color:#00cc55; }
+}
+.ac.rev { animation:cellRev .42s cubic-bezier(.22,1,.36,1) forwards; border-color:#00cc55 !important; }
+
+/* controls */
+#ctrl { width:100%; max-width:1100px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.bg { display:flex; gap:6px; align-items:center; }
+.btn { font-family:'Cairo',sans-serif; font-weight:700; font-size:12px; padding:8px 14px; border:none; border-radius:9px; cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:4px; }
+.btn:hover { transform:translateY(-2px); filter:brightness(1.15); }
+.btn:active { transform:translateY(0); }
+.bn  { background:linear-gradient(135deg,#1a2a5a,#0d1a3a); color:#FFB800; border:1px solid rgba(255,184,0,.3); }
+.br  { background:linear-gradient(135deg,#2a1a00,#1a0e00); color:#FFB800; border:1px solid rgba(255,184,0,.2); }
+.bw  { background:linear-gradient(135deg,#cc1100,#8a0a00); color:#fff; box-shadow:0 3px 10px rgba(200,0,0,.35); font-size:14px; }
+.ba  { background:linear-gradient(135deg,#5a1890,#380d60); color:#fff; }
+
+/* ═══ WRONG OVERLAY ═══ */
+#rf  { position:fixed; inset:0; z-index:199; background:rgba(200,0,0,.17); pointer-events:none; opacity:0; }
+#rf.f { animation:rfAnim .6s ease forwards; }
+@keyframes rfAnim { 0%{opacity:0}20%{opacity:1}100%{opacity:0} }
+
+#wo  { position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; }
+.wx-wrap { display:flex; flex-direction:column; align-items:center; gap:0; }
+.wx-txt { font-family:'Cairo',sans-serif; font-size:60px; font-weight:900; color:#ff2200; text-shadow:0 0 30px #ff0000,0 0 60px #ff000060; letter-spacing:8px; animation:wxAnim 1.4s ease forwards; margin-top:-10px; }
+#wo.f { animation:woAnim 1.4s ease forwards; }
+@keyframes woAnim { 0%{opacity:0}10%{opacity:1}70%{opacity:1}100%{opacity:0} }
+
+.wx {
+  font-family:'Passion One',sans-serif; font-size:260px; line-height:1; color:transparent;
+  -webkit-text-stroke:8px #ff0000;
+  text-shadow:0 0 40px #ff0000,0 0 100px #ff000050;
+  filter:drop-shadow(0 0 30px #ff0000);
+  animation:wxAnim 1.4s ease forwards;
+}
+@keyframes wxAnim {
+  0%   { transform:scale(.1) rotate(-30deg); opacity:0; }
+  15%  { transform:scale(1.2) rotate(5deg);  opacity:1; }
+  25%  { transform:scale(.96) rotate(-2deg); }
+  45%  { transform:scale(1) rotate(0); }
+  70%  { transform:scale(1) rotate(0); opacity:1; }
+  100% { transform:scale(1.15) rotate(0); opacity:0; }
+}
+
+/* ═══ MODAL ═══ */
+#nm { display:none; position:fixed; inset:0; z-index:300; background:rgba(0,0,0,.7); backdrop-filter:blur(6px); align-items:center; justify-content:center; }
+#nm.open { display:flex; }
+.mb { background:linear-gradient(135deg,#001a5c,#000e3a); border:2px solid #FFB800; border-radius:18px; padding:30px; width:340px; text-align:center; box-shadow:0 0 40px rgba(255,184,0,.2); }
+.mb h3 { font-size:19px; font-weight:900; color:#FFB800; margin-bottom:16px; }
+.mb input { width:100%; padding:11px 16px; background:rgba(255,255,255,.07); border:1.5px solid rgba(255,184,0,.4); border-radius:10px; color:#fff; font-size:17px; font-family:'Cairo',sans-serif; text-align:center; outline:none; margin-bottom:16px; transition:border-color .2s; }
+.mb input:focus { border-color:#FFB800; }
+.mbb { display:flex; gap:10px; justify-content:center; }
+.bs { background:linear-gradient(135deg,#FFB800,#FF6600); color:#000; font-weight:900; padding:10px 26px; border:none; border-radius:10px; cursor:pointer; font-family:'Cairo',sans-serif; font-size:14px; transition:all .2s; }
+.bs:hover { transform:scale(1.05); }
+.bc { background:rgba(255,255,255,.1); color:#fff; padding:10px 26px; border:none; border-radius:10px; cursor:pointer; font-family:'Cairo',sans-serif; font-size:14px; transition:all .2s; }
+.bc:hover { background:rgba(255,255,255,.2); }
+
+/* score pop */
+@keyframes sPop { 0%{transform:scale(1)}40%{transform:scale(1.4);color:#fff}100%{transform:scale(1);color:#FFB800} }
+.pop { animation:sPop .45s ease-out; }
+
+/* ═══ WINNER SCREEN ═══ */
+#ws { display:none; position:fixed; inset:0; z-index:400; background:rgba(0,5,20,0.97); flex-direction:column; align-items:center; justify-content:center; gap:0; overflow:hidden; }
+#ws.show { display:flex; animation:fIn .6s ease; }
+@keyframes fIn { from{opacity:0;transform:scale(1.05)}to{opacity:1;transform:scale(1)} }
+
+/* خلفية الفائز */
+#ws-bg {
+  position:absolute; inset:0; z-index:0;
+  background:radial-gradient(ellipse at 50% 40%, #1a0a00 0%, #000510 60%);
+}
+#ws-bg::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% 50%, rgba(255,184,0,0.12) 0%, transparent 65%);
+  animation:wsBgPulse 2s ease-in-out infinite alternate;
+}
+@keyframes wsBgPulse { from{opacity:0.5} to{opacity:1} }
+
+#ws-content { position:relative; z-index:2; text-align:center; width:100%; max-width:700px; padding:0 20px; }
+
+/* تاج */
+.ws-crown { font-size:80px; display:block; animation:crownDrop .8s cubic-bezier(.22,1,.36,1) .1s both; filter:drop-shadow(0 0 20px #FFB800); }
+@keyframes crownDrop { from{transform:translateY(-80px) scale(0.5);opacity:0} to{transform:translateY(0) scale(1);opacity:1} }
+
+.ws-title { font-size:18px; font-weight:700; color:rgba(255,184,0,0.7); letter-spacing:8px; text-transform:uppercase; margin:10px 0 6px; animation:wsSlide .7s ease .3s both; }
+@keyframes wsSlide { from{opacity:0;transform:translateY(15px)} to{opacity:1;transform:translateY(0)} }
+
+/* بطاقات الفريقين */
+.ws-teams { display:flex; gap:20px; justify-content:center; margin:18px 0; width:100%; }
+
+.ws-team-card {
+  flex:1; max-width:280px;
+  background:linear-gradient(160deg,#0d1b3e,#06112a);
+  border:2px solid rgba(255,184,0,0.2);
+  border-radius:20px; padding:20px 16px;
+  animation:wsCard .7s cubic-bezier(.22,1,.36,1) both;
+  position:relative; overflow:hidden;
+}
+.ws-team-card::before {
+  content:''; position:absolute; inset:0; border-radius:18px;
+  background:linear-gradient(135deg,rgba(255,184,0,0.05),transparent);
+}
+.ws-team-card:nth-child(1) { animation-delay:.4s; }
+.ws-team-card:nth-child(2) { animation-delay:.55s; }
+@keyframes wsCard { from{opacity:0;transform:translateY(30px) scale(0.9)} to{opacity:1;transform:translateY(0) scale(1)} }
+
+.ws-team-card.winner-card {
+  border-color:#FFB800;
+  background:linear-gradient(160deg,#1a1200,#0a0800);
+  box-shadow:0 0 40px rgba(255,184,0,0.3), inset 0 0 30px rgba(255,184,0,0.05);
+  transform:scale(1.04);
+}
+.ws-team-card.winner-card::before {
+  background:linear-gradient(135deg,rgba(255,184,0,0.1),transparent);
+}
+
+.ws-badge { font-size:28px; display:block; margin-bottom:6px; }
+.ws-tname { font-size:20px; font-weight:900; display:block; margin-bottom:8px; }
+.ws-tpts { font-size:52px; font-weight:900; color:#FFB800; display:block; line-height:1; text-shadow:0 0 20px #FFB80080; }
+.ws-tpts-lbl { font-size:12px; color:rgba(255,255,255,0.4); letter-spacing:3px; display:block; margin-top:3px; }
+.ws-rank { font-size:13px; font-weight:700; letter-spacing:2px; display:block; margin-top:8px; padding:5px 12px; border-radius:20px; display:inline-block; }
+.winner-card .ws-rank { background:rgba(255,184,0,0.2); color:#FFB800; }
+.loser-card  .ws-rank { background:rgba(255,255,255,0.06); color:rgba(255,255,255,0.4); }
+
+/* اسم الفائز الكبير */
+.ws-winner-name {
+  font-size:44px; font-weight:900; color:#fff;
+  text-shadow:0 0 30px rgba(255,184,0,0.5);
+  display:block; margin:4px 0 16px;
+  animation:wsSlide .7s ease .65s both;
+}
+
+/* زر العودة */
+.ws-back-btn {
+  font-family:'Cairo',sans-serif; font-size:15px; font-weight:700;
+  padding:12px 36px; background:linear-gradient(135deg,#1a2a5a,#0d1a3a);
+  color:#FFB800; border:1.5px solid rgba(255,184,0,0.3);
+  border-radius:30px; cursor:pointer; letter-spacing:1px;
+  transition:all .2s; margin-top:10px;
+  animation:wsSlide .7s ease .8s both;
+}
+.ws-back-btn:hover { transform:scale(1.05); background:linear-gradient(135deg,#2a3a6a,#1a2a4a); }
+
+.cd { position:fixed; width:10px; height:10px; border-radius:50%; animation:cf 3.5s ease-in forwards; z-index:401; }
+@keyframes cf { 0%{transform:translateY(-30px) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0} }
+
+/* ═══ JAWAD TRANSITION ═══ */
+#jawad-transition {
+  position:fixed; inset:0; z-index:500;
+  display:none; align-items:center; justify-content:center;
+  background:#000820; overflow:hidden;
+}
+#jawad-transition.show { display:flex; }
+
+/* نبضات ضوئية من المركز */
+.jt-ring {
+  position:absolute; border-radius:50%;
+  top:50%; left:50%;
+  width:0; height:0;
+  border-style:solid;
+}
+.jt-ring:nth-child(1){ border-width:3px; border-color:rgba(0,230,255,0.9); animation:jtPulse 2s ease-out 0.00s forwards; }
+.jt-ring:nth-child(2){ border-width:2px; border-color:rgba(0,180,255,0.7); animation:jtPulse 2s ease-out 0.18s forwards; }
+.jt-ring:nth-child(3){ border-width:2px; border-color:rgba(0,130,220,0.5); animation:jtPulse 2s ease-out 0.36s forwards; }
+.jt-ring:nth-child(4){ border-width:1px; border-color:rgba(255,184,0,0.4);  animation:jtPulse 2s ease-out 0.54s forwards; }
+
+@keyframes jtPulse {
+  0%   { width:0;      height:0;      margin:0;       opacity:1; }
+  15%  { opacity:1; }
+  100% { width:1600px; height:1600px; margin:-800px;  opacity:0; }
+}
+
+/* ومضة بيضاء في البداية */
+.jt-flash {
+  position:absolute; inset:0; z-index:1;
+  background:radial-gradient(ellipse at center, rgba(0,200,255,0.5) 0%, transparent 70%);
+  animation:jtFlash 2s ease forwards;
+}
+@keyframes jtFlash {
+  0%   { opacity:0; transform:scale(0.2); }
+  12%  { opacity:1; transform:scale(1); }
+  40%  { opacity:0.6; }
+  100% { opacity:0; transform:scale(2); }
+}
+
+/* خطوط أفقية تعبر */
+.jt-sweep {
+  position:absolute; inset:0; z-index:1;
+  background:linear-gradient(90deg, transparent 0%, rgba(0,210,255,0.25) 50%, transparent 100%);
+  animation:jtSweep 2s ease 0.3s forwards;
+  opacity:0;
+}
+@keyframes jtSweep {
+  0%   { opacity:0; transform:translateX(-100%) skewX(-15deg); }
+  20%  { opacity:1; }
+  60%  { opacity:0.8; transform:translateX(0%) skewX(-15deg); }
+  100% { opacity:0; transform:translateX(100%) skewX(-15deg); }
+}
+
+/* نص في المنتصف */
+.jt-center { position:relative; z-index:3; text-align:center; }
+
+/* FAMILY FEUD - يطلع من بعيد */
+.jt-ff {
+  font-family:'Passion One',sans-serif; font-size:100px; font-weight:700;
+  letter-spacing:6px; display:block; line-height:1;
+  background:linear-gradient(180deg,#fff 0%,#FFE566 35%,#FFB800 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 40px #FFB800) drop-shadow(0 0 80px #FF880060);
+  animation:jtFF 2s cubic-bezier(.15,1,.3,1) forwards;
+}
+@keyframes jtFF {
+  0%   { transform:scale(3); opacity:0; filter:blur(30px) drop-shadow(0 0 0 #FFB800); }
+  20%  { transform:scale(1.05); opacity:1; filter:blur(0px) drop-shadow(0 0 50px #FFB800); }
+  40%  { transform:scale(1); filter:blur(0px) drop-shadow(0 0 40px #FFB800); opacity:1; }
+  70%  { transform:scale(1); opacity:1; filter:blur(0px); }
+  85%  { transform:scale(1.02); opacity:0.7; filter:blur(4px); }
+  100% { transform:scale(0.2); opacity:0; filter:blur(25px); }
+}
+
+/* JAWAD - يمتد من الوسط */
+.jt-name {
+  font-family:'Cairo',sans-serif; font-size:52px; font-weight:900;
+  color:#00eeff; letter-spacing:4px; display:block; margin-top:10px;
+  text-shadow:0 0 20px #00eeff, 0 0 50px #00ddff, 0 0 100px #0088ff80;
+  animation:jtName 2s cubic-bezier(.15,1,.3,1) 0.12s forwards;
+  opacity:0;
+}
+@keyframes jtName {
+  0%   { opacity:0; transform:scaleX(0.1); letter-spacing:60px; filter:blur(25px); }
+  22%  { opacity:1; transform:scaleX(1); letter-spacing:14px; filter:blur(0px); }
+  45%  { opacity:1; filter:blur(0px); letter-spacing:14px; }
+  72%  { opacity:1; filter:blur(0px); }
+  85%  { opacity:0.6; filter:blur(5px); letter-spacing:10px; }
+  100% { opacity:0; transform:scaleX(0.1); filter:blur(20px); letter-spacing:60px; }
+}
+
+/* رقم السؤال */
+.jt-qnum {
+  font-family:'Cairo',sans-serif; font-size:20px; font-weight:700;
+  color:rgba(255,255,255,0.75); letter-spacing:5px; display:block; margin-top:18px;
+  animation:jtQnum 2s ease 0.25s forwards; opacity:0;
+}
+@keyframes jtQnum {
+  0%   { opacity:0; transform:translateY(20px); filter:blur(8px); }
+  25%  { opacity:1; transform:translateY(0); filter:blur(0px); }
+  72%  { opacity:1; filter:blur(0px); }
+  88%  { opacity:0.5; filter:blur(4px); }
+  100% { opacity:0; transform:translateY(-8px); filter:blur(12px); }
+}
+
+/* نقاط متلألئة في الخلفية */
+.jt-particles { position:absolute; inset:0; z-index:1; pointer-events:none; }
+
+
+/* ════════════════════════════════
+   PTS EDITOR POPUP
+════════════════════════════════ */
+.ap {
+  cursor:pointer !important;
+  transition:transform .15s, box-shadow .15s !important;
+}
+.ap:hover {
+  transform:scale(1.18) !important;
+  box-shadow:0 0 18px rgba(255,184,0,.9) !important;
+}
+.pts-popup {
+  position:absolute;
+  bottom:calc(100% + 10px);
+  left:50%; transform:translateX(-50%);
+  background:linear-gradient(135deg,#001a5c,#000e3a);
+  border:2px solid #FFB800;
+  border-radius:14px;
+  padding:10px 12px;
+  display:flex; gap:6px; align-items:center;
+  box-shadow:0 8px 32px rgba(0,0,0,.7), 0 0 20px rgba(255,184,0,.2);
+  z-index:999; white-space:nowrap;
+  animation:ppIn .18s cubic-bezier(.22,1,.36,1);
+}
+@keyframes ppIn {
+  from { opacity:0; transform:translateX(-50%) scale(.6) translateY(10px); }
+  to   { opacity:1; transform:translateX(-50%) scale(1)  translateY(0); }
+}
+.pts-popup button {
+  font-family:'Cairo',sans-serif; font-weight:900; font-size:12px;
+  padding:5px 8px; border:none; border-radius:8px;
+  cursor:pointer; transition:all .15s; line-height:1;
+}
+.pts-popup button:hover { transform:scale(1.12); filter:brightness(1.25); }
+.ppb-minus { background:linear-gradient(135deg,#cc2200,#881500); color:#fff; }
+.ppb-plus  { background:linear-gradient(135deg,#00aa44,#007730); color:#fff; }
+.ppb-val   {
+  font-size:18px; font-weight:900; color:#FFB800;
+  min-width:36px; text-align:center;
+  font-family:'Cairo',sans-serif;
+  text-shadow:0 0 10px #FFB800;
+}
+
+/* ════════════════════════════════
+   FAZAA JAWAD — BUTTON
+════════════════════════════════ */
+.fazaa-btn {
+  font-family:'Cairo',sans-serif; font-weight:900; font-size:14px;
+  padding:10px 20px;
+  border:none; border-radius:40px;
+  cursor:pointer; letter-spacing:2px;
+  position:relative; overflow:hidden;
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  /* شكل مختلف كلياً — ذهبي لامع */
+  background:linear-gradient(135deg,#FFB800 0%,#FF6600 50%,#FFB800 100%);
+  background-size:200% 100%;
+  color:#000;
+  box-shadow:0 4px 20px rgba(255,184,0,.6), 0 0 0 2px rgba(255,184,0,.3);
+  transition:all .25s;
+  animation:fazaaPulse 2s ease-in-out infinite alternate;
+  text-shadow:none;
+}
+@keyframes fazaaPulse {
+  from { box-shadow:0 4px 16px rgba(255,184,0,.5), 0 0 0 2px rgba(255,184,0,.2); background-position:0% 0%; }
+  to   { box-shadow:0 6px 28px rgba(255,184,0,.9), 0 0 0 3px rgba(255,184,0,.5); background-position:100% 0%; }
+}
+/* شعاع دوار خلف الزر */
+.fazaa-btn::before {
+  content:'';
+  position:absolute; inset:-100%;
+  background:conic-gradient(transparent 0deg, rgba(255,255,255,.4) 30deg, transparent 60deg);
+  animation:fazaaSpin 1.8s linear infinite;
+  pointer-events:none;
+}
+@keyframes fazaaSpin { to { transform:rotate(360deg); } }
+.fazaa-btn::after {
+  content:'⚡';
+  position:absolute; right:10px; top:50%; transform:translateY(-50%);
+  font-size:16px; opacity:.6;
+  animation:fzLightning .8s ease-in-out infinite alternate;
+}
+@keyframes fzLightning { from{opacity:.4;transform:translateY(-50%) scale(.8)} to{opacity:1;transform:translateY(-50%) scale(1.1)} }
+
+.fazaa-t1 { /* لا فرق في اللون — الفزعة ذهبية دائماً */ }
+.fazaa-t2 { }
+
+.fazaa-btn:hover:not(:disabled) {
+  transform:scale(1.1) translateY(-3px);
+  box-shadow:0 8px 34px rgba(255,184,0,.9), 0 0 0 3px #FFB800;
+  filter:brightness(1.1);
+}
+.fazaa-btn:active:not(:disabled) { transform:scale(.95); }
+.fazaa-btn:disabled {
+  background:linear-gradient(135deg,#555,#333) !important;
+  color:rgba(255,255,255,.4) !important;
+  box-shadow:none !important;
+  animation:none !important;
+  cursor:not-allowed;
+  filter:none;
+}
+.fazaa-btn:disabled::before { display:none; }
+.fazaa-btn:disabled::after  { display:none; }
+
+/* ════════════════════════════════
+   FAZAA JAWAD — OVERLAY & CARD
+════════════════════════════════ */
+#fazaa-overlay {
+  position:fixed; inset:0; z-index:600;
+  display:none; align-items:center; justify-content:center;
+  background:rgba(0,0,0,.88);
+  backdrop-filter:blur(10px);
+}
+#fazaa-overlay.show {
+  display:flex;
+  animation:fzOverIn .4s cubic-bezier(.22,1,.36,1);
+}
+@keyframes fzOverIn {
+  from { opacity:0; }
+  to   { opacity:1; }
+}
+
+.fazaa-card {
+  position:relative; overflow:hidden;
+  background:linear-gradient(160deg,#130830,#08041a);
+  border:3px solid #FFB800;
+  border-radius:28px;
+  padding:40px 48px 36px;
+  text-align:center;
+  max-width:460px; width:90%;
+  box-shadow:
+    0 0 0 1px rgba(255,184,0,.15),
+    0 0 60px rgba(255,184,0,.35),
+    0 0 120px rgba(255,100,0,.15),
+    inset 0 0 60px rgba(255,100,0,.06);
+  animation:fzCardIn .45s cubic-bezier(.22,1,.36,1) .05s both;
+}
+@keyframes fzCardIn {
+  from { transform:scale(.4) rotate(-8deg); opacity:0; }
+  60%  { transform:scale(1.06) rotate(1deg); }
+  to   { transform:scale(1) rotate(0); opacity:1; }
+}
+
+/* خلفية متوهجة متحركة */
+.fazaa-card::before {
+  content:'';
+  position:absolute; inset:-50%;
+  background:conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(255,184,0,.08) 60deg,
+    transparent 120deg,
+    rgba(255,100,0,.06) 180deg,
+    transparent 240deg,
+    rgba(255,184,0,.08) 300deg,
+    transparent 360deg
+  );
+  animation:fzRotate 4s linear infinite;
+}
+@keyframes fzRotate { to { transform:rotate(360deg); } }
+
+/* حلقة توهج خارجية */
+.fazaa-card::after {
+  content:'';
+  position:absolute; inset:-4px;
+  border-radius:30px;
+  background:linear-gradient(135deg,#FFB800,#FF4400,#FFB800);
+  z-index:-1;
+  opacity:.5;
+  animation:fzBorderPulse 1.5s ease-in-out infinite alternate;
+}
+@keyframes fzBorderPulse {
+  from { opacity:.3; filter:blur(4px); }
+  to   { opacity:.7; filter:blur(8px); }
+}
+
+.fazaa-icon {
+  font-size:72px; display:block; line-height:1; margin-bottom:6px;
+  animation:fzIconBounce .6s cubic-bezier(.22,1,.36,1) .2s both;
+  filter:drop-shadow(0 0 20px #FFB800);
+  position:relative; z-index:1;
+}
+@keyframes fzIconBounce {
+  from { transform:scale(0) translateY(-30px); opacity:0; }
+  60%  { transform:scale(1.2) translateY(4px); }
+  to   { transform:scale(1) translateY(0); opacity:1; }
+}
+
+.fazaa-title {
+  font-family:'Cairo',sans-serif; font-size:36px; font-weight:900;
+  display:block; margin-bottom:4px;
+  background:linear-gradient(180deg,#fff 0%,#FFE066 40%,#FFB800 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 16px #FFB800);
+  animation:fzTitleIn .5s ease .25s both;
+  position:relative; z-index:1;
+}
+@keyframes fzTitleIn {
+  from { transform:translateY(20px); opacity:0; }
+  to   { transform:translateY(0); opacity:1; }
+}
+
+.fazaa-sub {
+  font-size:15px; color:rgba(255,255,255,.6);
+  display:block; margin-bottom:20px; letter-spacing:1px;
+  animation:fzTitleIn .5s ease .35s both;
+  position:relative; z-index:1;
+}
+
+.fazaa-team-name {
+  font-size:22px; font-weight:900; color:#fff;
+  display:block; margin-bottom:4px;
+  text-shadow:0 0 20px rgba(255,255,255,.3);
+  animation:fzTitleIn .5s ease .4s both;
+  position:relative; z-index:1;
+}
+
+.fazaa-pts {
+  font-size:80px; font-weight:900; color:#FFB800; display:block; line-height:1;
+  text-shadow:0 0 30px #FFB800, 0 0 60px #FF880080;
+  animation:fzPtsIn .6s cubic-bezier(.22,1,.36,1) .45s both;
+  position:relative; z-index:1;
+}
+@keyframes fzPtsIn {
+  from { transform:scale(3); opacity:0; filter:blur(20px); }
+  to   { transform:scale(1); opacity:1; filter:blur(0); }
+}
+
+.fazaa-pts-lbl {
+  font-size:14px; color:rgba(255,255,255,.45); letter-spacing:4px;
+  display:block; margin-top:4px; margin-bottom:24px;
+  position:relative; z-index:1;
+}
+
+.fazaa-x2-badge {
+  display:inline-block;
+  background:linear-gradient(135deg,#FF4400,#cc2200);
+  color:#fff; font-weight:900; font-size:18px;
+  padding:6px 20px; border-radius:20px;
+  letter-spacing:2px; margin-bottom:20px;
+  box-shadow:0 0 20px rgba(255,80,0,.5);
+  animation:fzTitleIn .5s ease .5s both;
+  position:relative; z-index:1;
+}
+
+.fazaa-close-btn {
+  font-family:'Cairo',sans-serif; font-weight:900; font-size:16px;
+  padding:13px 40px;
+  background:linear-gradient(135deg,#FFB800,#FF6600);
+  color:#000; border:none; border-radius:30px; cursor:pointer;
+  box-shadow:0 4px 20px rgba(255,184,0,.5);
+  transition:all .2s; letter-spacing:1px;
+  position:relative; z-index:1;
+  animation:fzTitleIn .5s ease .55s both;
+}
+.fazaa-close-btn:hover { transform:scale(1.07); box-shadow:0 6px 28px rgba(255,184,0,.7); }
+
+
+/* زر تعديل النقاط — دائماً مرئي */
+.pts-edit-btn {
+  position:absolute;
+  top:6px; left:8px;
+  background:rgba(255,184,0,0.15);
+  border:1px solid rgba(255,184,0,0.35);
+  color:#FFB800;
+  font-size:11px; font-weight:900;
+  border-radius:6px; padding:2px 7px;
+  cursor:pointer; z-index:5;
+  font-family:'Cairo',sans-serif;
+  transition:all .2s;
+  line-height:1.4;
+}
+.pts-edit-btn:hover {
+  background:rgba(255,184,0,0.35);
+  border-color:#FFB800;
+  transform:scale(1.1);
+  box-shadow:0 0 8px rgba(255,184,0,.5);
+}
+
+
+/* تعديل نقاط الفريق */
+.ts-big { cursor:pointer !important; }
+.ts-big:hover { transform:scale(1.12) !important; filter:drop-shadow(0 0 14px #FFB800); }
+
+.score-popup {
+  position:fixed; z-index:9999;
+  background:linear-gradient(135deg,#001a5c,#000e3a);
+  border:2px solid #FFB800; border-radius:16px;
+  padding:14px 16px;
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+  box-shadow:0 8px 40px rgba(0,0,0,.8), 0 0 20px rgba(255,184,0,.2);
+  animation:ppIn .18s cubic-bezier(.22,1,.36,1);
+  min-width:260px;
+}
+.sp-label {
+  font-size:12px; color:rgba(255,255,255,.5); letter-spacing:3px;
+  font-family:'Cairo',sans-serif;
+}
+.sp-val {
+  font-size:36px; font-weight:900; color:#FFB800;
+  font-family:'Cairo',sans-serif;
+  text-shadow:0 0 14px #FFB800;
+}
+.sp-btns { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+.sp-btns button {
+  font-family:'Cairo',sans-serif; font-weight:900; font-size:13px;
+  padding:6px 11px; border:none; border-radius:9px;
+  cursor:pointer; transition:all .15s;
+}
+.sp-btns button:hover { transform:scale(1.12); filter:brightness(1.25); }
+.spb-m { background:linear-gradient(135deg,#cc2200,#881500); color:#fff; }
+.spb-p { background:linear-gradient(135deg,#00aa44,#007730); color:#fff; }
+.sp-close {
+  font-family:'Cairo',sans-serif; font-size:12px; color:rgba(255,255,255,.35);
+  cursor:pointer; margin-top:2px;
+}
+.sp-close:hover { color:#fff; }
+
+
+/* ════════════════════════════════
+   LOTTERY SCREEN
+════════════════════════════════ */
+#lottery-screen {
+  position:fixed; inset:0; z-index:600;
+  display:none; align-items:center; justify-content:center;
+  background:rgba(0,5,20,0.97); flex-direction:column;
+}
+#lottery-screen.show { display:flex; animation:fzOverIn .4s ease; }
+
+.lot-box {
+  background:linear-gradient(160deg,#0d1b3e,#060f28);
+  border:2px solid rgba(255,184,0,.35); border-radius:22px;
+  padding:28px 32px; width:92%; max-width:600px;
+  box-shadow:0 0 40px rgba(255,184,0,.1);
+  position:relative; overflow:hidden; max-height:90vh; overflow-y:auto;
+}
+.lot-title { font-size:22px; font-weight:900; color:#FFB800; display:block; margin-bottom:4px; letter-spacing:2px; }
+.lot-sub   { font-size:12px; color:rgba(255,255,255,.4); display:block; margin-bottom:20px; }
+
+/* إعدادات الفرق */
+.lot-settings {
+  display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;
+}
+.lot-setting-box {
+  background:rgba(255,255,255,.05); border:1.5px solid rgba(255,184,0,.2);
+  border-radius:12px; padding:12px 14px; text-align:center;
+}
+.lot-setting-label { font-size:11px; color:rgba(255,255,255,.5); letter-spacing:2px; display:block; margin-bottom:8px; }
+.lot-setting-ctrl { display:flex; align-items:center; justify-content:center; gap:10px; }
+.lot-num-btn {
+  font-family:'Cairo',sans-serif; font-weight:900; font-size:18px;
+  width:32px; height:32px; border:none; border-radius:8px;
+  cursor:pointer; transition:all .15s; display:flex; align-items:center; justify-content:center;
+  background:rgba(255,184,0,.2); color:#FFB800;
+}
+.lot-num-btn:hover { background:rgba(255,184,0,.4); }
+.lot-num-val { font-size:24px; font-weight:900; color:#FFB800; min-width:30px; text-align:center; font-family:'Cairo',sans-serif; }
+
+/* قائمة اللاعبين */
+.lot-players-label { font-size:12px; color:rgba(255,255,255,.5); letter-spacing:2px; margin-bottom:10px; display:block; }
+.lot-players-grid { display:flex; flex-direction:column; gap:7px; margin-bottom:14px; }
+.lot-player-row { display:flex; gap:7px; align-items:center; }
+.lot-player-inp {
+  flex:1; padding:9px 14px; background:rgba(255,255,255,.07);
+  border:1.5px solid rgba(255,255,255,.1); border-radius:10px;
+  color:#fff; font-size:14px; font-family:'Cairo',sans-serif;
+  outline:none; transition:border-color .2s; text-align:center;
+}
+.lot-player-inp:focus { border-color:#FFB800; }
+.lot-player-inp::placeholder { color:rgba(255,255,255,.2); }
+.lot-rm-btn {
+  font-family:'Cairo',sans-serif; font-weight:900; font-size:14px;
+  padding:7px 11px; border:none; border-radius:9px; cursor:pointer;
+  background:rgba(200,0,0,.15); color:#ff4444;
+  border:1.5px solid rgba(200,0,0,.15); flex-shrink:0; transition:all .2s;
+}
+.lot-rm-btn:hover { background:rgba(200,0,0,.35); }
+.lot-add-player-btn {
+  font-family:'Cairo',sans-serif; font-weight:700; font-size:13px;
+  padding:8px; border:1.5px dashed rgba(255,255,255,.15);
+  background:transparent; color:rgba(255,255,255,.4); border-radius:10px;
+  cursor:pointer; width:100%; transition:all .2s; margin-bottom:16px;
+}
+.lot-add-player-btn:hover { border-color:rgba(255,184,0,.4); color:#FFB800; }
+
+/* أزرار */
+.lot-spin-btn {
+  font-family:'Cairo',sans-serif; font-weight:900; font-size:16px;
+  padding:13px; border:none; border-radius:30px;
+  background:linear-gradient(135deg,#FFB800,#FF6600); color:#000;
+  cursor:pointer; box-shadow:0 4px 20px rgba(255,184,0,.4);
+  transition:all .2s; width:100%; margin-bottom:8px; letter-spacing:2px;
+}
+.lot-spin-btn:hover { transform:scale(1.03); }
+.lot-skip-btn {
+  font-family:'Cairo',sans-serif; font-weight:700; font-size:12px;
+  padding:8px; border:1.5px solid rgba(255,255,255,.1);
+  background:transparent; color:rgba(255,255,255,.35);
+  border-radius:20px; cursor:pointer; width:100%; transition:all .2s;
+}
+.lot-skip-btn:hover { color:#fff; border-color:rgba(255,255,255,.3); }
+
+/* نتيجة التوزيع */
+#lot-result { display:none; margin-top:18px; }
+#lot-result.show { display:block; animation:fzTitleIn .4s ease; }
+.lot-teams-grid { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+.lot-team-card {
+  background:linear-gradient(135deg,#001a5c,#000e3a);
+  border:2px solid rgba(255,184,0,.3); border-radius:14px;
+  padding:14px 18px; min-width:140px; flex:1;
+  text-align:center; animation:wsCard .5s ease both;
+}
+.lot-team-card:nth-child(1){ animation-delay:.0s; border-color:rgba(220,50,50,.5); }
+.lot-team-card:nth-child(2){ animation-delay:.1s; border-color:rgba(0,80,220,.5); }
+.lot-team-card:nth-child(3){ animation-delay:.2s; border-color:rgba(0,180,80,.5); }
+.lot-team-card:nth-child(4){ animation-delay:.3s; border-color:rgba(180,0,200,.5); }
+.lot-team-name-lbl { font-size:14px; font-weight:900; color:#FFB800; display:block; margin-bottom:8px; }
+.lot-team-members { display:flex; flex-direction:column; gap:4px; }
+.lot-member-tag {
+  background:rgba(255,255,255,.07); border-radius:8px;
+  padding:4px 10px; font-size:13px; color:#fff;
+}
+.lot-start-btn {
+  font-family:'Cairo',sans-serif; font-weight:900; font-size:15px;
+  padding:13px; border:none; border-radius:30px;
+  background:linear-gradient(135deg,#00aa44,#007730); color:#fff;
+  cursor:pointer; box-shadow:0 4px 20px rgba(0,170,68,.4);
+  transition:all .2s; width:100%; margin-top:14px; letter-spacing:2px;
+  display:none;
+}
+.lot-start-btn.show { display:block; animation:fzTitleIn .4s ease; }
+.lot-start-btn:hover { transform:scale(1.03); }
+  50%  { opacity:.5; transform:scale(.95); }
+  100% { opacity:1; transform:scale(1); }
+}
+
+</style>
+</head>
+<body>
+
+<div id="dot-bg"><canvas id="dotCanvas" style="position:absolute;inset:0;width:100%;height:100%;"></canvas><svg id="bgRings" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1"><stop offset="0%" stop-color="#0055ff" stop-opacity="0.5"/><stop offset="100%" stop-color="#0055ff" stop-opacity="0"/></radialGradient></defs><circle cx="500" cy="300" r="200" fill="none" stroke="#0088ff" stroke-width="1.5" opacity="0.3"><animate attributeName="r" values="200;270;200" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.3;0.08;0.3" dur="4s" repeatCount="indefinite"/></circle><circle cx="500" cy="300" r="320" fill="none" stroke="#0066cc" stroke-width="1" opacity="0.2"><animate attributeName="r" values="320;400;320" dur="5.5s" repeatCount="indefinite"/></circle><circle cx="500" cy="300" r="450" fill="none" stroke="#004499" stroke-width="1" opacity="0.12"><animate attributeName="r" values="450;530;450" dur="7s" repeatCount="indefinite"/></circle><circle cx="500" cy="300" r="560" fill="none" stroke="#003377" stroke-width="1" opacity="0.08"><animate attributeName="r" values="560;640;560" dur="8s" repeatCount="indefinite"/></circle><circle cx="0" cy="0" r="200" fill="url(#g1)" opacity="0.5"/><circle cx="1000" cy="0" r="200" fill="url(#g1)" opacity="0.5"/><circle cx="0" cy="600" r="200" fill="url(#g1)" opacity="0.35"/><circle cx="1000" cy="600" r="200" fill="url(#g1)" opacity="0.35"/></svg></div>
+
+<!-- LOTTERY SCREEN -->
+<div id="lottery-screen">
+  <div class="lot-box">
+    <span class="lot-title">🎲 توزيع الفرق بالقرعة</span>
+    <span class="lot-sub">حدد عدد الفرق واللاعبين ثم اسحب</span>
+
+    <div class="lot-settings">
+      <div class="lot-setting-box">
+        <span class="lot-setting-label">عدد الفرق</span>
+        <div class="lot-setting-ctrl">
+          <button class="lot-num-btn" onclick="lotChange('teams',-1)">−</button>
+          <span class="lot-num-val" id="lot-teams-val">2</span>
+          <button class="lot-num-btn" onclick="lotChange('teams',+1)">+</button>
+        </div>
+      </div>
+      <div class="lot-setting-box">
+        <span class="lot-setting-label">لاعبين في كل فريق</span>
+        <div class="lot-setting-ctrl">
+          <button class="lot-num-btn" onclick="lotChange('perteam',-1)">−</button>
+          <span class="lot-num-val" id="lot-perteam-val">2</span>
+          <button class="lot-num-btn" onclick="lotChange('perteam',+1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <span class="lot-players-label">أسماء اللاعبين</span>
+    <div class="lot-players-grid" id="lot-players-grid"></div>
+    <button class="lot-add-player-btn" onclick="lotAddPlayer()">+ أضف لاعب</button>
+
+    <button class="lot-spin-btn" onclick="lotDraw()">🎲 وزّع الفرق عشوائياً</button>
+    <button class="lot-skip-btn" onclick="lotSkip()">تخطي — ابدأ اللعبة مباشرة</button>
+
+    <div id="lot-result">
+      <div class="lot-teams-grid" id="lot-teams-grid"></div>
+      <button class="lot-start-btn" id="lot-start-btn" onclick="lotStartGame()">🎮 ابدأ اللعبة!</button>
+    </div>
+  </div>
+</div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="logo-wrap">
+    <div class="logo-outer">
+      <div class="logo-top-sq"></div>
+      <div class="logo-ring"></div>
+      <div class="logo-side L"></div>
+      <div class="logo-side R"></div>
+      <div class="logo-center">
+        <span class="lf">FAMILY</span>
+        <span class="lf">FEUD</span>
+        <span class="ll">JAWAD</span>
+      </div>
+    </div>
+  </div>
+  <button class="start-btn" onclick="showLottery()">🎲 قرعة البداية</button>
+  <button class="start-btn" style="margin-top:10px;font-size:16px;padding:12px 40px;background:linear-gradient(135deg,#1a2a5a,#0d1a3a);color:#FFB800;border:1.5px solid rgba(255,184,0,.3);box-shadow:none;animation:none" onclick="startGame()">تخطي ← ابدأ مباشرة</button>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div id="top-bar">
+    <div class="g-logo">FAMILY FEUD <em>JAWAD</em></div>
+  </div>
+
+  <div id="scoreboard">
+    <div class="team-panel" id="t1p">
+      <div class="tn-row">
+        <span class="tn" id="tn1" onclick="openEdit(1)">الفريق 1</span>
+        <span class="ei" onclick="openEdit(1)">✏️</span>
+      </div>
+      <div class="ts-big" id="ts1">0</div>
+      <button class="award-btn" id="ab1" onclick="award(1)">▲ منح النقاط</button>
+    </div>
+
+    <div id="cp">
+      <span class="cp-lbl">نقاط الجولة</span>
+      <span class="cp-val" id="rp">0</span>
+      <div id="wr">
+        <div class="xi" id="xi1">✕</div>
+        <div class="xi" id="xi2">✕</div>
+        <div class="xi" id="xi3">✕</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;width:100%;">
+        <button class="fazaa-btn fazaa-t1" id="fz1" onclick="useFazaa(1)" style="font-size:11px;padding:6px 10px;">⚡ فزعة الفريق 1</button>
+        <button class="fazaa-btn fazaa-t2" id="fz2" onclick="useFazaa(2)" style="font-size:11px;padding:6px 10px;">⚡ فزعة الفريق 2</button>
+      </div>
+    </div>
+
+    <div class="team-panel" id="t2p">
+      <div class="tn-row">
+        <span class="tn" id="tn2" onclick="openEdit(2)">الفريق 2</span>
+        <span class="ei" onclick="openEdit(2)">✏️</span>
+      </div>
+      <div class="ts-big" id="ts2">0</div>
+      <button class="award-btn" id="ab2" onclick="award(2)">▲ منح النقاط</button>
+    </div>
+  </div>
+
+  <div id="qb">
+    <span id="qc">السؤال 1 من 50</span>
+    <span id="qt" class="blur">—</span>
+    <button id="sqb" onclick="toggleQ()">👁 إظهار السؤال</button>
+  </div>
+
+  <div id="ag"></div>
+
+  <div id="ctrl">
+    <div class="bg">
+      <button class="btn bn" onclick="prevQ()">◀ السابق</button>
+      <button class="btn bn" onclick="nextQ()">التالي ▶</button>
+      <button class="btn br" onclick="resetRound()">↺ إعادة</button>
+    </div>
+    <div class="bg">
+      <button class="btn ba" onclick="revealAll()">🔓 كشف الكل</button>
+      <button class="btn bw" onclick="addWrong()">✕ خطأ</button>
+    </div>
+  </div>
+</div>
+
+<!-- FAZAA OVERLAY -->
+<div id="fazaa-overlay">
+  <div class="fazaa-card">
+    <span class="fazaa-icon">⚡</span>
+    <span class="fazaa-title">فزعة جواد!</span>
+    <span class="fazaa-sub">النقاط تضاعفت ×2</span>
+    <span class="fazaa-team-name" id="fz-team-name"></span>
+    <span class="fazaa-pts" id="fz-pts-val">0</span>
+    <span class="fazaa-pts-lbl">نقطة</span>
+    <span class="fazaa-x2-badge">✕ 2 DOUBLE</span>
+    <button class="fazaa-close-btn" onclick="closeFazaa()">🎯 تم — منح النقاط!</button>
+  </div>
+</div>
+
+<!-- JAWAD TRANSITION -->
+<div id="jawad-transition">
+  <canvas class="jt-particles" id="jtCanvas"></canvas>
+  <div class="jt-ring"></div>
+  <div class="jt-ring"></div>
+  <div class="jt-ring"></div>
+  <div class="jt-ring"></div>
+  <div class="jt-flash"></div>
+  <div class="jt-sweep"></div>
+  <div class="jt-center">
+    <span class="jt-ff">FAMILY FEUD</span>
+    <span class="jt-name">JAWAD</span>
+    <span class="jt-qnum" id="jq-num"></span>
+  </div>
+</div>
+
+<!-- Wrong -->
+<div id="rf"></div>
+<div id="wo"><div class="wx-wrap"><div class="wx">✕</div><div class="wx-txt">خـطـأ</div></div></div>
+
+<!-- Modal -->
+<div id="nm">
+  <div class="mb">
+    <h3>تعديل اسم الفريق</h3>
+    <input type="text" id="ni" maxlength="20" placeholder="اكتب الاسم..."/>
+    <div class="mbb">
+      <button class="bs" onclick="saveName()">✓ حفظ</button>
+      <button class="bc" onclick="closeModal()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Winner -->
+<div id="ws">
+  <div id="ws-bg"></div>
+  <div id="ws-content">
+    <span class="ws-crown">🏆</span>
+    <div class="ws-title">نتائج اللعبة</div>
+    <div class="ws-winner-name" id="ws-winner-label"></div>
+    <div class="ws-teams" id="ws-teams-row"></div>
+    <button class="ws-back-btn" onclick="document.getElementById('ws').classList.remove('show')">↩ العودة للعبة</button>
+  </div>
+</div>
+
+<script>
+/* ELECTRIC BLUE TV BACKGROUND */
+(function(){
+  const c=document.getElementById('dotCanvas'),ctx=c.getContext('2d');
+  let dots=[],sparks=[],W,H;
+  function resize(){ W=c.width=window.innerWidth; H=c.height=window.innerHeight; build(); }
+  function build(){
+    dots=[]; sparks=[];
+    const sp=26;
+    for(let x=sp/2;x<W;x+=sp)
+      for(let y=sp/2;y<H;y+=sp){
+        const dx=(x-W/2)/(W/2), dy=(y-H/2)/(H/2);
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        const base=Math.max(0.06, 0.55-dist*0.42);
+        dots.push({x,y,base,ph:Math.random()*Math.PI*2,spd:.4+Math.random()*.8});
+      }
+  }
+  function spawnSpark(){
+    sparks.push({x:Math.random()*W,y:Math.random()*H,r:0,maxR:40+Math.random()*70,life:1,spd:0.03+Math.random()*0.04});
+  }
+  function draw(t){
+    ctx.clearRect(0,0,W,H);
+    dots.forEach(d=>{
+      const pulse=Math.sin(t/900*d.spd+d.ph);
+      const a=d.base*(0.55+0.45*pulse);
+      const blue=Math.floor(195+60*pulse);
+      const green=Math.floor(70+50*pulse);
+      ctx.beginPath(); ctx.arc(d.x,d.y,1.65,0,Math.PI*2);
+      ctx.fillStyle=`rgba(${green},${green+70},${blue},${a})`; ctx.fill();
+    });
+    sparks.forEach((s,i)=>{
+      s.r+=s.maxR*s.spd; s.life-=s.spd*0.6;
+      if(s.life<=0){sparks.splice(i,1);return;}
+      const grad=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r);
+      grad.addColorStop(0,`rgba(0,190,255,${s.life*0.45})`);
+      grad.addColorStop(0.4,`rgba(0,100,255,${s.life*0.15})`);
+      grad.addColorStop(1,`rgba(0,50,200,0)`);
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=grad; ctx.fill();
+    });
+    if(Math.random()<0.013) spawnSpark();
+    const sweep=(t/3500)%1;
+    const sg=ctx.createLinearGradient(0,0,W,0);
+    sg.addColorStop(Math.max(0,sweep-0.1),'rgba(0,160,255,0)');
+    sg.addColorStop(sweep,'rgba(0,210,255,0.045)');
+    sg.addColorStop(Math.min(1,sweep+0.1),'rgba(0,160,255,0)');
+    ctx.fillStyle=sg; ctx.fillRect(0,0,W,H);
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize',resize);
+  resize(); requestAnimationFrame(draw);
+})();
+
+/* DATA */
+const QS=[
+  {q:"أكثر شيء يفعله الناس في الإجازة؟",a:["السفر","النوم","الخروج مع الأصدقاء","مشاهدة الأفلام","زيارة العائلة","اللعب بألعاب الفيديو"],p:[40,25,15,10,6,4]},
+  {q:"شيء يوجد في مكتب العمل؟",a:["الكمبيوتر","الطاولة والكرسي","الأوراق والملفات","الأقلام","الطابعة","الهاتف"],p:[35,28,16,10,7,4]},
+  {q:"أكثر شيء يسبب الإزعاج أثناء النوم؟",a:["المنبه","الذهاب إلى الحمام","الحر أو البرد الزائد","الكوابيس","الأطفال","تشغيل الإضاءة"],p:[30,25,18,12,10,5]},
+  {q:"أكثر مكان يذهب إليه الناس في العطلة؟",a:["المولات والأسواق","الشواطئ","المطاعم والمقاهي","المدن الترفيهية","السفر خارج المدينة","زيارة الأهل"],p:[32,24,18,12,8,6]},
+  {q:"شيء يجب تنظيفه باستمرار؟",a:["الملابس","المنزل","السيارة","السماعات","المكتب","النظارات"],p:[35,28,16,10,7,4]},
+  {q:"أكثر شيء يحتاجه الطالب؟",a:["الكتب والدفاتر","القلم","الحاسبة","الحقيبة المدرسية","الملابس الرسمية","الوجبات الخفيفة"],p:[36,26,16,11,7,4]},
+  {q:"أكثر شيء يشتريه الناس في الشتاء؟",a:["الملابس الشتوية","المدفأة","المشروبات الساخنة","الأغطية الثقيلة","القفازات والجوارب","الأدوية"],p:[34,24,18,12,8,4]},
+  {q:"شيء ممكن تلقاه في الثلاجة وما تأكله؟",a:["دواء","كريم أو خلطات شعبية","علبة فاضية","منتهي الصلاحية","ماء ورد","خل"],p:[30,24,18,14,8,6]},
+  {q:"أكثر شيء يبحث عنه الناس عند اختيار وظيفة؟",a:["الراتب","مدير متفهم","بيئة العمل المريحة","ساعات العمل","الإجازات","سمعة الشركة الجيدة"],p:[38,22,16,12,8,4]},
+  {q:"أعلى المسلسلات تقييماً؟",a:["Breaking Bad","Game of Thrones","The Sopranos","The Wire","Stranger Things","Friends"],p:[32,26,16,12,8,6]},
+  {q:"أكثر الرياضات التي يشاهدها الناس؟",a:["كرة القدم","كرة السلة","المصارعة","السباحة","سباقات الفورمولا 1","التنس"],p:[45,20,14,10,6,5]},
+  {q:"أكثر الحيوانات التي يفضلها الناس؟",a:["القطط","الكلاب","الطيور","الأسماك","الخيول","الهامستر"],p:[34,28,16,12,6,4]},
+  {q:"أعلى الأفلام تقييماً؟",a:["The Shawshank Redemption","The Godfather","The Dark Knight","Inception","Titanic","Avengers: Endgame"],p:[28,24,20,16,8,4]},
+  {q:"أكثر الأطعمة التي يفضلها الناس؟",a:["البرجر","شاورما","كبسة رز","المعكرونة","البيتزا","الفواكه والخضار"],p:[32,26,18,12,8,4]},
+  {q:"أكثر المعالم التي يزورها السياح؟",a:["تمثال الحرية","الأهرامات","برج خليفة","برج إيفل","سور الصين","تاج محل"],p:[28,26,18,14,8,6]},
+  {q:"أكثر الأشياء التي يستخدمها الناس يومياً؟",a:["الجوال","الكمبيوتر","السيارة","التلفاز","الساعة","السماعات"],p:[42,22,16,10,6,4]},
+  {q:"أكثر الأجهزة الإلكترونية مبيعاً؟",a:["الجوال","السماعات","الساعة الذكية","التلفاز","أجهزة التابلت","اللاب توب"],p:[38,20,16,12,8,6]},
+  {q:"أكثر التطبيقات استخداماً؟",a:["واتساب","فيس بوك","تيك توك","إنستقرام","تويتر","يوتيوب"],p:[32,22,18,14,8,6]},
+  {q:"أكثر الدول التي يفضلها الناس للسفر؟",a:["أمريكا","إسبانيا","اليابان","مصر","تايلاند","تركيا"],p:[28,22,18,14,10,8]},
+  {q:"أكثر المنتجات المفضلة للناس؟",a:["الملابس","الإلكترونيات","منتجات العناية","الأطعمة","السيارات","الأثاث"],p:[30,26,18,12,8,6]},
+  {q:"أكثر شيء يفعله الناس عند الشعور بالملل؟",a:["تصفح الجوال","مشاهدة التلفاز","الخروج في نزهة","اللعب بألعاب الفيديو","الأكل دون جوع","التحدث مع الأصدقاء"],p:[38,22,16,10,8,6]},
+  {q:"أكثر شيء يزعج الناس في الأسواق؟",a:["ارتفاع الأسعار","الازدحام","قلة النظافة","التدخين","التصرفات غير المهذبة","الأطفال"],p:[34,26,16,10,8,6]},
+  {q:"أكثر الأشياء التي يمكن أن تُنسى داخل السيارة؟",a:["الهاتف","المحفظة أو النقود","المفاتيح","الأكياس أو المشتريات","الشاحن أو السماعات","زجاجة ماء أو مشروب"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يسبب التوتر؟",a:["ضغط العمل","الامتحانات","المشاكل العائلية","التأخير عن المواعيد","الالتزامات المالية","قلة النوم"],p:[32,24,18,12,8,6]},
+  {q:"أكثر شيء يبحث عنه الناس في الإنترنت؟",a:["التسوق الإلكتروني","مواقع التواصل الاجتماعي","المحتوى التعليمي","كرة القدم","الألعاب الإلكترونية","السياحة والسفر"],p:[30,26,18,12,8,6]},
+  {q:"أكثر شيء يزعج السائقين؟",a:["الزحام المروري","السائقون المتهورون","قلة مواقف السيارات","المشاة غير المنتبهين","الطرق السيئة","كاميرات الطرق"],p:[36,24,16,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في السفر؟",a:["استكشاف أماكن جديدة","تجربة الطعام المختلف","التسوق","الاسترخاء والراحة","التعرف على ثقافات جديدة","توثيق الذكريات بالصور"],p:[34,24,16,12,8,6]},
+  {q:"ما أكثر شيء يندم الناس على شرائه بعد فترة؟",a:["ملابس لم تُستخدم","أجهزة إلكترونية غير مفيدة","اشتراكات لم تُستغل","منتجات مقلدة","عطور لم تناسبهم","أثاث لا يتناسب مع المساحة"],p:[32,24,18,12,8,6]},
+  {q:"أكثر شيء يسبب الصداع؟",a:["قلة النوم","التوتر والضغط النفسي","الجوع","الأطفال","الجلوس أمام الشاشات لفترة طويلة","الروائح القوية"],p:[30,26,18,12,8,6]},
+  {q:"أكثر شيء ينفق عليه الناس المال؟",a:["الطعام والشراب","السكن والفواتير","الملابس","الترفيه والسفر","الأجهزة الإلكترونية","الصحة والعلاج"],p:[34,26,18,10,8,4]},
+  {q:"أكثر شيء يفعله الناس قبل النوم؟",a:["تصفح الجوال","ضبط المنبه","تفريش الأسنان","مشاهدة الأفلام","ترتيب الغرفة","الأذكار"],p:[36,22,18,12,8,4]},
+  {q:"أكثر شيء يسبب الأرق؟",a:["التفكير الزائد","استخدام الجوال","قلة النوم","الإكثار من القهوة","الإزعاج","الأدوية المنبهة"],p:[34,26,16,12,8,4]},
+  {q:"أكثر شيء يفعله الناس في المواصلات العامة؟",a:["الاستماع إلى الموسيقى أو البودكاست","تناول وجبات خفيفة","التفكير وشرود الذهن","النوم","استخدام الجوال","التحدث مع الآخرين"],p:[30,24,18,14,8,6]},
+  {q:"أكثر شيء يزعج الطالب في المدارس؟",a:["الاستيقاظ مبكراً","الاختبارات المفاجئة","إلغاء حصة الرياضة","الرياضيات","المدرس المقلق","تذكير المدرس بالواجب"],p:[32,24,18,12,8,6]},
+  {q:"أكثر شيء يبحث عنه الناس عند شراء هاتف جديد؟",a:["جودة الكاميرا","نوع النظام","اللون","سعة التخزين","السعر المناسب","غلاف الحماية"],p:[34,22,18,12,8,6]},
+  {q:"أكثر شيء يزعج الناس في الفنادق؟",a:["قلة النظافة","ارتفاع الأسعار","الإنترنت البطيء","سوء الخدمة","سوء المنظر المطل","تغيير الغرفة بعد الحجز"],p:[34,26,16,12,8,4]},
+  {q:"أول شيء يفعله الناس عند تلقي خبر سعيد؟",a:["شكر الله","إخبار شخص عزيز","عمل عزيمة","الخروج في نزهة","تصوير ستريك","توزيع فلوس"],p:[36,24,16,12,8,4]},
+  {q:"أكثر شيء يقلق الناس عند السفر؟",a:["فقدان الأمتعة","نسيان المستندات المهمة","التعرض للسرقة أو الاحتيال","التأخر عن الرحلة","ارتفاع المصاريف","المرض"],p:[30,26,18,12,8,6]},
+  {q:"أكثر شيء يخاف منه الناس في المستشفيات؟",a:["الإبر","الأخبار السيئة","الجلوس بجانب مريض","الانتظار الطويل","العمليات الجراحية","يطلع الدكتور متدرب"],p:[32,24,18,12,8,6]},
+  {q:"أكثر سبب يجعل الموظف يفكر بالاستقالة؟",a:["كثرة الخصومات والعقوبات","العمل الروتيني الممل","عدم وجود فرصة للترقية","تأخر الرواتب المتكرر","سوء بيئة العمل","عرض أفضل من شركة ثانية"],p:[32,22,18,14,8,6]},
+  {q:"أكثر شيء ينساه الناس في المطاعم أو المقاهي؟",a:["علبة الماء","الإكسسوارات","المفاتيح","المحفظة","شاحن الجوال","سماعات الأذن"],p:[30,22,18,14,10,6]},
+  {q:"أكثر شيء يحتاجه الناس في المطبخ؟",a:["الكاسات والصحون","الفرن","السكاكين وأدوات التقطيع","التوابل والبهارات","تهوية جيدة","شخص يجيد الطبخ"],p:[28,24,20,14,8,6]},
+  {q:"أكثر شيء يفعله الناس في العيد؟",a:["صلاة العيد","حضور التجمعات العائلية","توزيع العيديات","لبس ملابس جديدة","تناول الحلويات","السفر أو التنزه"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يخاف الناس أن يُكشف من جوالاتهم؟",a:["الصور الخاصة","المحادثات","الرصيد البنكي","الملاحظات","سجل البحث في جوجل","صور بدون فلتر"],p:[30,26,18,12,8,6]},
+  {q:"أكثر شيء يفعله الناس إذا انقطعت الكهرباء؟",a:["يشغل كشاف الجوال","يطلع يشوف الجيران","يبلغ شركة الكهرباء","يفتح النوافذ","يبحث عن شموع","يروح ينام"],p:[36,22,18,12,8,4]},
+  {q:"أكثر شيء يفعله الناس إذا جاهم ضيف فجأة؟",a:["يرتبون المجلس بسرعة","تجهيز القهوة والشاي","تغيير الملابس","طلب أكل أو تحضير","التذمر","اختلاق عذر لمغادرة الضيف"],p:[32,24,18,12,8,6]},
+  {q:"ما أكثر ما يسبب الإحراج في الأماكن العامة؟",a:["التعثر أو السقوط","عدم وجود مال كاف","ارتداء ملابس غير مناسبة","التلعثم بالكلام","انسكاب مشروب على ملابسك","الرد على شخص لا يتحدث إليك"],p:[32,22,18,14,8,6]},
+  {q:"ما أكثر سبب يجعل الناس يلغون خططهم آخر لحظة؟",a:["التعب أو المرض","ظرف عائلي طارئ","النوم بدون قصد","زحمة أو سوء في الطقس","نسيان الموعد","متقلب المزاج"],p:[30,24,18,14,8,6]},
+  {q:"أكثر شيء يبحث عنه الناس عند شراء سيارة؟",a:["السعر المناسب","استهلاك الوقود","الراحة والأمان","مظهر السيارة","قوة المحرك والأداء","توفر قطع الغيار والصيانة"],p:[32,24,18,12,8,6]},
+  {q:"أكثر شيء يندم الناس على فعله؟",a:["إنفاق المال بلا تفكير","عدم استغلال الفرص المهمة","السهر لوقت متأخر","الكلام وقت الغضب","إرسال رسالة بالخطأ","إهمال الصحة"],p:[30,24,18,14,8,6]},
+  {q:"أكثر شيء يسبب الخجل عند الشخص لما يتكلم أمام الناس؟",a:["الارتجاف والتلعثم","نسيان الكلام فجأة","الوجه يحمر","الصوت يرتعش","الأيدي تتعرق","الضحك من التوتر"],p:[30,26,20,12,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يجي ضيف ما توقعوه؟",a:["يرحبون ويخبون فوضى البيت","يطلبون أكل بسرعة","يعتذرون عن الفوضى","يغيرون ملابسهم بسرعة","يشغلون التلفاز","يتذمرون بعد رحيله"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يتغير في الشخص بعد الزواج؟",a:["أولوياته وطريقة تفكيره","وقت نومه وصحيانه","طريقة إنفاقه للمال","علاقته بالأصدقاء","وزنه","طريقة لبسه"],p:[30,24,20,14,8,4]},
+  {q:"أكثر شيء يزعج الناس في الطفل الصغير بالأماكن العامة؟",a:["البكاء والصراخ","الركض والقفز","المس للأشياء","الأسئلة المتواصلة","الأكل الوسخ","طلبات اللعب والحلوى"],p:[36,22,18,12,8,4]},
+  {q:"أكثر شيء يتمناه الناس لو كان عندهم قوة خارقة؟",a:["الطيران","قراءة الأفكار","التنقل الفوري","الشفاء الفوري","القوة الجسدية","التحكم في الوقت"],p:[30,26,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكونون لوحدهم في البيت؟",a:["يغنون بصوت عالٍ","يأكلون من الثلاجة مباشرة","يلبسون ملابس مريحة جداً","يتحدثون لأنفسهم","يشغلون موسيقى بصوت عالٍ","ينامون في أي مكان"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يشتري الشخص ويندم بعد ثلاثة أيام؟",a:["ملابس ما تناسبه","جهاز إلكتروني غير ضروري","طعام كثير من السوبرماركت","اشتراك رياضي","أثاث أو ديكور","عطر أو ساعة"],p:[32,24,20,14,6,4]},
+  {q:"أكثر شيء يصعب على الناس التوقف عنه؟",a:["تصفح الجوال","الأكل الزائد","السهر","التسوق","القهوة","السوشيال ميديا"],p:[34,22,18,14,8,4]},
+  {q:"أكثر شيء يجعل الناس يحكمون على شخص من أول نظرة؟",a:["المظهر والملابس","طريقة المشي والوقفة","الابتسامة أو عدمها","طريقة الكلام","الأناقة والنظافة","نوع الجوال أو السيارة"],p:[30,26,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكونون محرجين؟",a:["يضحكون لتخفيف الموقف","يتظاهرون بأن شيئاً لم يحدث","يحمر وجههم","يبحثون عن مخرج","يلومون غيرهم","يصمتون تماماً"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يأكله الناس لما يكونون محبطين؟",a:["الشوكولاتة والحلويات","الشيبس والوجبات الخفيفة","الآيس كريم","أكل ثقيل كبير","لا يأكلون من الإرهاق","القهوة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يسمعون نكتة غير مضحكة؟",a:["يبتسمون مجاملةً","يضحكون بشكل مصطنع","يحاولون يشرحون لماذا مو مضحكة","يتجاهلون","يغيرون الموضوع","يقولون هاها بدون ضحك"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يميز الشخص الذي لا يحب الصباح؟",a:["يحتاج قهوة قبل أي كلام","وجهه عابس أول ساعتين","لا يرد على الرسائل الصباحية","يحسب ساعات النوم بدقة","يتذمر من المنبه","يضرب المنبه ويكمل نوم"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يجعل الناس يقولون هذا يوم سيء؟",a:["يصحون متأخرين","شيء ينكسر أو يضيع","لقاء مزعج في الصباح","الطريق مزدحم","أخبار سيئة فجأة","الطقس سيء"],p:[30,24,20,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكون عندهم فضول لمعرفة شيء؟",a:["يبحثون في جوجل فوراً","يسألون شخصاً يعرف","يتصفحون السوشيال ميديا","يظلون يفكرون فيه","ينتظرون شخص يخبرهم","يتركون الأمر"],p:[36,24,16,12,8,4]},
+  {q:"أكثر شيء يجمع أفراد العائلة في الليل؟",a:["التلفاز","العشاء المشترك","جلسة الشاي والقهوة","لعبة أو مسابقة","أخبار اليوم","الجوال كل واحد لوحده"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يزعج الشخص في غرفة نومه؟",a:["الضوضاء من الخارج","الحر أو البرد","الضوء الزائد","البعوض","الوسادة غير المريحة","البرودة الزائدة"],p:[30,24,20,16,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يخطئون في رسالة واتساب؟",a:["يحذفون الرسالة فوراً","يرسلون تصحيحاً","يتجاهلون ويكملون","يرسلون رسالة اعتذار","يضحكون من الخطأ","يتمنون لو في زر تراجع"],p:[32,26,18,12,8,4]},
+  {q:"أكثر شيء يميز البيت السعيد؟",a:["الضحك الدائم","الأكل اللذيذ المشترك","التواصل المفتوح","الاحترام المتبادل","الزيارات المتكررة","كل واحد يساعد الثاني"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يكونون متعبين جداً؟",a:["ينامون في أقرب مكان","يشربون قهوة أو طاقة","يتذمرون","يتجاهلون التعب ويكملون","يطلبون مساعدة","يبكون من الإرهاق"],p:[30,24,22,14,6,4]},
+  {q:"أكثر شيء يشتريه الناس من السوبرماركت زيادة عن اللي خططوا؟",a:["حلويات وشوكولاتة","شيبس ومشغلات","عروض وتخفيضات ما يحتاجونها","مشروبات","خضار وفواكه زيادة","أشياء رأوها بالصدفة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يتجنب الناس فعله أمام أهلهم؟",a:["الحديث عن العلاقات الشخصية","اللبس بحرية تامة","الرقص أو الغناء","البكاء أو إظهار الضعف","قول لا","التحدث عن المشاكل المالية"],p:[28,26,20,16,6,4]},
+  {q:"أكثر شيء يتمناه الناس في يوم عطلتهم؟",a:["النوم بدون منبه","لا التزامات أو مواعيد","الهدوء التام","طعام لذيذ جاهز","طقس مثالي","الكل سعيد من حولهم"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يجعل الناس يشعرون بالارتياح الفوري؟",a:["خبر سعيد مفاجئ","الاستلقاء بعد تعب","دش بارد في الصيف","إنهاء مهمة كانت ثقيلة","ضحكة عميقة","هواء نقي ومنعش"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يقوله الناس عند رؤية طفل صغير؟",a:["ما شاء الله كم هو لطيف","من يشبه؟","كم عمره؟","شبيه بأبوه أو أمه","الله يحفظه","يضحكون من تصرفاته"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يسبب الصراع بين الأشقاء؟",a:["التحكم بالريموت","الغرفة والخصوصية","الأغراض المشتركة","المعاملة غير المتساوية من الأهل","ترتيب الحمام","الضوضاء"],p:[32,24,20,14,6,4]},
+  {q:"أكثر شيء يتفق عليه الناس أنه مضيعة للوقت؟",a:["التصفح العشوائي للجوال","الانتظار بدون فائدة","المشاحنات التافهة","الاجتماعات التي لا تنتهي","الانتظار في طوابير","المقارنة بالآخرين"],p:[30,26,20,12,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يعرفون أنهم مخطئون لكن ما يقدرون يعترفون؟",a:["يغيرون الموضوع","يصمتون","يجدون عذراً","يوافقون بشكل شكلي","يحاولون يثبتون أنهم صح","يضحكون"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يجعل الشخص يحس أنه كبر فجأة؟",a:["ألم في الظهر أو الركب","النوم مبكراً بشوق","أسعار الأشياء تصدمه","التعليق على شباب اليوم","تفضيل الهدوء على الضجيج","تذكر أسعار الماضي"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يفعله الناس عند رؤية طعام شهي على الجوال؟",a:["يحسون بالجوع فوراً","يرسلون الصورة لشخص آخر","يحفظون الصورة","يبحثون عن الوصفة","يطلبون أكل فوراً","يتأسفون على حميتهم"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يصعب على الناس رميه رغم أنه ما يُستخدم؟",a:["ملابس قديمة ذات ذكريات","هدايا الناس","أغراض الطفولة","علب وأكياس جميلة الشكل","أوراق وكتب قديمة","تذكارات السفر"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يكون الأكل لذيذاً جداً؟",a:["يأكلون أكثر مما يجب","يمدحون بصوت عالٍ","يصورونه قبل الأكل","يطلبون الوصفة","يأكلون ببطء يستمتعون","يرسلون وصفه لأصدقائهم"],p:[30,24,22,14,6,4]},
+  {q:"أكثر شيء يتذكره الناس من رحلات المدرسة؟",a:["اللعب مع الأصدقاء","الأكل المشترك","الحافلة والضحكات فيها","الضياع أو الموقف الطريف","الصور القديمة","المدرس الظريف"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يزعج الناس في الشخص الكثير الكلام؟",a:["لا يعطيك فرصة للحديث","يكرر نفس القصص","يبالغ في التفاصيل","يتحدث عن نفسه فقط","يحرج الجلسة بكلام لا محله","لا يعرف متى يصمت"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يميز السيارة القديمة؟",a:["صوتها المميز","الإصلاحات المتكررة","ذكرياتها مع صاحبها","بساطة محركها","صعوبة بيعها","قوتها رغم عمرها"],p:[28,24,22,16,6,4]},
+  {q:"أكثر شيء يصعب على الناس قوله لوالديهم؟",a:["أحبك","أنت على حق","أنا خايف أو محتاج مساعدة","شكراً","أعتذر","أنا لست بخير"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكونون في مكان ما يعرفون فيه أحداً؟",a:["يشغلون جوالهم","يتظاهرون بالانشغال","يبتسمون ابتسامة محرجة","يطلبون شيئاً للشرب","يجلسون في أقصى ركن","يدخلون في حديث مع شخص"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس بعد إنهاء قائمة المهام؟",a:["يشعرون بالرضا والراحة","يضيفون مهاماً جديدة فوراً","يكافئون أنفسهم","يخبرون أحداً بإنجازهم","ينامون مرتاحين","يصورون القائمة المكتملة"],p:[30,24,22,14,6,4]},
+  {q:"أكثر شيء يحبه الناس في الأشخاص الصادقين؟",a:["تعرف موقفهم الحقيقي دائماً","لا يضطر أحد يقرأ بين السطور","يقولون الحق ولو كان مراً","ما عندهم أجندات خفية","تستطيع تصديق كلامهم","يريحونك نفسياً"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يكونون ممتنين لشيء؟",a:["يدعون ويشكرون الله","يخبرون الشخص المعني بامتنانهم","يتصدقون","يعاملون الآخرين بشكل أفضل","يكتبون عن الأمر","يحاولون يردون الجميل"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يجعل العشاء العائلي مميزاً؟",a:["الأكل اللذيذ","الضحك والنكات","القصص والذكريات","الجميع حاضر بدون جوال","الطبق المفضل للجميع","الجلسة الطويلة بعد الأكل"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يفقدون الجوال؟",a:["يتصلون برقمهم من جوال آخر","يبحثون في كل مكان بجنون","يرجعون لآخر مكان كانوا فيه","يحسون بقلق شديد","يفعّلون تتبع الجوال","يتذكرون وين تركوه بعد فترة"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يميز الشخص الذي يحب النظافة الزائدة؟",a:["يكنس ويمسح بشكل مستمر","يزعجه الفوضى الصغيرة","لديه مواد تنظيف متعددة","يلاحظ البقع التي لا يراها الآخرون","يرتب ما يرتبه الآخرون","يشعر بعدم الراحة في الأماكن غير النظيفة"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يشعر به الناس في أول أيام رمضان؟",a:["الروحانية والفرحة","الصعوبة في التأقلم مع النوم","الشوق للإفطار","الوحدة إذا كانوا بعيدين عن الأهل","التعب في البداية","الإحساس بالتجديد والبداية الجديدة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يطلع الفلم أقل من توقعاتهم؟",a:["يتذمرون طول الطريق للبيت","يندمون على وقتهم ومالهم","يعطونه تقييماً سيئاً","يقنعون أنفسهم أنه كان كويس","يبحثون عن تفسير لحبطتهم","يرفضون توصية أفلام من نفس الشخص"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يشعرون بالجوع بعد الأكل مباشرة؟",a:["يكملون الأكل","يشربون ماء","ينتظرون ربع ساعة","يأخذون تمراً أو حلوى","يلومون أنفسهم","يقولون ما شبعت وبياكلون ثاني"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يميز الشخص اللي ما يحب يطلب المساعدة؟",a:["يتعب لوحده بدل ما يطلب","يقول أنا بتصرف","يتأخر في إنجاز الأمور","يشعر بالعبء على الآخرين","يقبل المساعدة بعد إلحاح","يتعلم من أخطائه بصعوبة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس في الصمت الحرج؟",a:["يفتحون جوالهم","يشربون أي شيء أمامهم","يتكلمون عن الطقس","يبتسمون ويحركون رأسهم","يبحثون عن موضوع","يتظاهرون بإرسال رسالة"],p:[32,24,20,12,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يسمعون صوتاً غريباً في البيت ليلاً؟",a:["يصمتون ويستمعون بتركيز","يوقظون شخصاً معهم","يشغلون الأنوار كلها","يتجاهلون ويحاولون ينامون","يتصلون بأحد","يقرأون أدعية"],p:[32,24,20,14,6,4]},
+  {q:"أكثر شيء يميز الشخص الكريم في الأكل؟",a:["يعطيك أفضل قطعة","يصر تأكل وإن قلت شبعت","يطلب زيادة عشانك","يقدم الأكل قبل نفسه","يحرص الجميع يأكل قبله","يفرح لما تمدح أكله"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يحبه الناس في رمضان؟",a:["الإفطار الجماعي","التراويح","السهر مع العائلة","الفوانيس والزينة","الإحساس الروحاني","ألعاب رمضان"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يزعج الناس في الصيف؟",a:["الحر الشديد","الرطوبة","الحشرات","فاتورة الكهرباء","الاختناق المروري","قلة النوم"],p:[36,22,18,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في يوم الجمعة؟",a:["صلاة الجمعة","الغداء مع العائلة","النوم بعد الصلاة","الراحة والهدوء","الخروج مع الأصحاب","التسوق"],p:[30,26,20,12,8,4]},
+  {q:"أكثر شيء يفعله الناس في العزومة؟",a:["يأكلون أكثر من اللازم","يتكلمون بصوت عالٍ","يمدحون الأكل","يجلسون لوقت طويل","يطلبون وصفة الأكل","ينامون بعدها مباشرة"],p:[32,22,20,14,8,4]},
+  {q:"أكثر شيء يميز الشخص المنظم؟",a:["جداول ومواعيد محددة","مكتب نظيف ومرتب","لا ينسى مواعيده","يخطط مسبقاً","ملابسه مرتبة دائماً","هاتفه منظم"],p:[30,24,20,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكونون مريضين؟",a:["يأكلون الدواء","ينامون كثيراً","يشربون ماء دافئاً","يشتكون لأهلهم","يتصفحون الجوال","يطلبون أكل خفيف"],p:[32,26,18,12,8,4]},
+  {q:"أكثر شيء يحتاجه الناس في السفر الطويل؟",a:["سماعات","وجبات خفيفة","كتاب أو جهاز ترفيهي","وسادة للنوم","شاحن جوال","ملابس مريحة"],p:[28,24,20,16,8,4]},
+  {q:"أكثر شيء يجعل البيت مريحاً؟",a:["النظافة والترتيب","الهدوء","التكييف الجيد","الإضاءة المناسبة","الأثاث المريح","الرائحة الطيبة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يزعج الناس في المستشفى؟",a:["الانتظار الطويل","الأسعار المرتفعة","صعوبة الحجز","الإجراءات المعقدة","ازدحام المرضى","البرودة الشديدة"],p:[36,24,16,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في الكافيه؟",a:["القهوة والمشروبات","الهدوء والأجواء","الإنترنت السريع","الجلسة المريحة","التنوع في القائمة","بُعده عن الضوضاء"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس أول ما يدخلون البيت؟",a:["يغيرون ملابسهم","يأكلون أو يشربون","يمددون على الكنبة","يضعون الجوال على الشاحن","يدخلون الحمام","يشغلون التلفاز"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يسبب الإحراج في الزواجات؟",a:["نسيان اسم أحد","الرقص أمام الكاميرا","الوقوع أو التعثر","الملابس غير المناسبة","الأكل بكثرة","فقدان الجوال"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يسمعون خبراً غير متوقع؟",a:["يصمتون من الصدمة","يكررون 'لا إله إلا الله'","يتصلون بأقرب شخص","يبكون","يضحكون من التوتر","يطلبون التفاصيل فوراً"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يتمناه الناس في الصباح؟",a:["يوم خالٍ من الضغط","نوم أكثر","طقس لطيف","فطور لذيذ","أخبار جيدة","موقف سيارة"],p:[32,26,18,12,8,4]},
+  {q:"أكثر شيء يفرق بين الصباح والمساء عند الناس؟",a:["الطاقة والنشاط","المزاج العام","الإنتاجية","الشهية للأكل","الرغبة في التواصل مع الآخرين","حجم التفكير"],p:[30,26,20,12,8,4]},
+  {q:"أكثر شيء يجعل الناس يتأخرون في الاستيقاظ؟",a:["النوم الثقيل","إيقاف المنبه والرجوع للنوم","الإجازة والفراغ","البرد","السهر ليلاً","الكسل"],p:[28,30,18,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في الطفولة؟",a:["اللعب بلا حدود","الأكل بدون تفكير","النوم الهني","البساطة وعدم المسؤولية","الحب غير المشروط","العطل المدرسية"],p:[30,24,20,16,6,4]},
+  {q:"أكثر شيء يزعج الطالب الجامعي؟",a:["الاختبارات المتراكمة","الدكتور الصعب","المشاريع الجماعية","البعد عن الأهل","الجدول المزدحم","التسجيل في المواد"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يفعله الناس عند الفراغ التام؟",a:["يتصفحون السوشيال ميديا","يأكلون بدون جوع","يتصلون بأصدقاء","يرتبون البيت","يمارسون هواية","ينامون"],p:[36,22,18,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في الطقس الربيعي؟",a:["الهواء المنعش","الخضرة والطبيعة","درجة الحرارة المعتدلة","الخروج للتنزه","الأمطار الخفيفة","الألوان الزاهية"],p:[28,24,22,16,6,4]},
+  {q:"أكثر شيء يفعله الناس بعد الاختبار؟",a:["يشاركون الإجابات مع زملائهم","يحتفلون بالخروج","ينامون طويلاً","يتمنون لو ذاكروا أكثر","يأكلون وجبة كبيرة","يتجاهلون النتيجة"],p:[34,22,20,12,8,4]},
+  {q:"أكثر شيء يفعله الناس لما ينسون شيئاً مهماً؟",a:["يتذمرون ويضايقون أنفسهم","يرجعون لإحضاره","يطلبون من أحد يجيبه","يتصرفون بدونه","يدوّنون الملاحظات بعدها","يلومون الآخرين"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يزعج الناس في التطبيقات؟",a:["الإعلانات الكثيرة","البطء والتعليق","التحديثات المستمرة","استهلاك البطارية","طلب الصلاحيات","الاشتراك المدفوع"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكونون خارج البيت وتجيهم نومة؟",a:["يكافحون ويصمدون","يشربون قهوة","يغسلون وجههم بالماء البارد","يمشون قليلاً","ينامون بأي مكان","يرجعون للبيت"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يقلق الوالدين؟",a:["مستقبل أبنائهم","صحتهم","أخلاقهم وتربيتهم","دراستهم","أصدقاؤهم","استخدامهم للجوال"],p:[32,26,18,12,8,4]},
+  {q:"أكثر شيء يفعله الناس في آخر يوم من الإجازة؟",a:["يحزنون ويتذمرون","يرتبون أغراضهم","ينامون مبكراً","يتسوقون لمستلزمات الدوام","يراجعون أعمالهم الفائتة","يقضون وقتاً ممتعاً أخيراً"],p:[34,22,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لو أُتيح لهم يوم كامل وحدهم؟",a:["ينامون طويلاً","يفعلون ما يريدون بحرية","يرتبون البيت","يشاهدون مسلسلات","يمارسون هواية","يخرجون لوحدهم"],p:[32,24,20,12,8,4]},
+  {q:"أكثر شيء يضحك الناس منه في مجموعات الواتساب؟",a:["الميمز والصور الكوميدية","المواقف المحرجة","التعليقات الساخرة","الفيديوهات المضحكة","أسئلة السذاجة","الردود المتأخرة"],p:[32,26,18,12,8,4]},
+  {q:"أكثر شيء يجعل الناس يشعرون بالإنجاز؟",a:["إتمام مهمة صعبة","النجاح في الامتحان","إنهاء مشروع طويل","ترتيب البيت","تحقيق هدف مادي","مساعدة شخص بصدق"],p:[30,24,20,14,8,4]},
+  {q:"أكثر شيء يفعله الناس في انتظار الأكل؟",a:["يتصفحون الجوال","يتحدثون مع من حولهم","يشربون ماء أو عصيراً","يتذوقون ما هو موجود","يسألون عن الوقت","يضعون الطاولة"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في الأماكن الطبيعية؟",a:["الهواء النقي","المناظر الجميلة","الهدوء والسكينة","البعد عن الضوضاء","الأنشطة الخارجية","الصور الجميلة"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يفعله الناس وهم ينتظرون نتيجة مهمة؟",a:["يتوترون ويقلقون","يشتتون أنفسهم","يتحدثون مع الأصدقاء","يصلون ويدعون","يتفاءلون","يتخيلون النتيجتين"],p:[34,22,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس بعد الحصول على خبر سيء؟",a:["يصمتون ويتأملون","يبكون","يتحدثون مع شخص مقرب","يأكلون أو يشربون","يمشون لوحدهم","يغضبون"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يفكر فيه الناس وهم يغسلون الأطباق؟",a:["مشاكلهم اليومية","اللي يبونه يأكلونه","أحلام اليقظة","مواقف محرجة قديمة","خططهم للغد","لا شيء — الذهن فارغ"],p:[28,24,22,16,6,4]},
+  {q:"أكثر شيء يزعج الناس في الأقارب؟",a:["كثرة الأسئلة الشخصية","المقارنة بالآخرين","التدخل في القرارات","الزيارات غير المتوقعة","التفضيل والمحسوبية","نقل الكلام"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في النزهة؟",a:["الهواء الطلق","الأكل خارج البيت","المشي والحركة","التصوير والذكريات","اللعب والترفيه","البُعد عن الروتين"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يميز الشخص المرح؟",a:["يضحك بسهولة","يحول المواقف السيئة لطريفة","لا يأخذ الأمور بجدية زائدة","يجعل من حوله سعداء","عنده حكايات كثيرة","يلاحظ التفاصيل المضحكة"],p:[30,26,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يسافرون لأول مرة لمكان جديد؟",a:["يصورون كل شيء","يجربون الأكل المحلي","يتجولون بلا خطة","يبحثون عن المعالم المشهورة","يشترون هدايا","يقارنون بمدينتهم"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يصعب على الناس تغييره في نفسهم؟",a:["عادات النوم","طريقة الأكل","الكسل","التسويف","التعامل مع الغضب","الاهتمام الزائد بآراء الآخرين"],p:[28,24,22,16,6,4]},
+  {q:"أكثر شيء يجعل الناس لا يردون على الاتصالات؟",a:["انشغالهم","مزاجهم السيئ","الأرقام المجهولة","الموقف المحرج","النوم","الاجتماعات"],p:[30,24,20,14,8,4]},
+  {q:"أكثر شيء يفعله الناس بعد شراء جوال جديد؟",a:["يغلفونه فوراً","ينقلون بياناتهم","يجربون الكاميرا","يحملون التطبيقات","يحذفون التطبيقات الافتراضية","يعرضونه على الأصدقاء"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يتمنى الناس أن يتغير في بيئة العمل؟",a:["زيادة الراتب","مرونة أوقات العمل","مدير أفضل","بيئة أكثر إيجابية","فرص للترقي","تقليل الأعباء"],p:[34,22,20,12,8,4]},
+  {q:"أكثر شيء يفعله الناس في العيد الكبير؟",a:["الذبح والوزع","التجمعات العائلية","السفر","لبس الجديد","زيارة الجيران","الصلاة في العيد"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في الشخص الهادئ؟",a:["لا يجلب المشاكل","يستمع أكثر مما يتكلم","يفكر قبل أن يتصرف","هادئ في الأزمات","لا يشارك أسرار الآخرين","يوحي بالطمأنينة"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يحدث في أول أسبوع من الدراسة؟",a:["التعرف على الزملاء الجدد","الحصول على الجداول","شراء المستلزمات","الشعور بالغربة","كثرة الواجبات المفاجئة","التأخر عن الحافلة"],p:[30,26,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يشاهدون فيلم رعب؟",a:["يغطون وجههم","يصرخون من الخوف","يضحكون للتخفيف","يتمسكون بمن بجانبهم","يطفون التلفاز","يقسمون أنهم لن يشاهدوا مرة ثانية"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يزعج الناس في المواصلات؟",a:["الزحام الشديد","السائق المتهور","البرودة أو الحرارة الزائدة","الروائح الكريهة","الضوضاء","التأخير عن الموعد"],p:[34,22,18,14,8,4]},
+  {q:"أكثر شيء يحبه الناس في الأكل الشعبي؟",a:["الطعم الأصيل","الأسعار المناسبة","الكميات الكبيرة","الإحساس بالتراث","المكونات الطبيعية","تذكّر الطفولة"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكون الجو حاراً جداً؟",a:["يجلسون تحت المكيف","يشربون ماء بارداً","يرطبون وجوههم","يلبسون ملابس خفيفة","يقللون التنقل","يأكلون مثلجات"],p:[36,24,16,12,8,4]},
+  {q:"أكثر ذريعة يستخدمها الناس لرفض الطلبات؟",a:["ما عندي وقت","أنا مريض","عندي ارتباط","ما عندي فلوس","أنا متعب","سأفكر وأرد عليك"],p:[30,24,20,14,8,4]},
+  {q:"أكثر شيء يكذب الناس بشأنه؟",a:["طريقهم وموعد وصولهم","سنهم","رأيهم الحقيقي في شيء","سعر شيء اشتروه","مدى انشغالهم","مدى سعادتهم"],p:[34,22,18,14,8,4]},
+  {q:"أكثر شيء يتوقف الناس عن فعله مع الكبر؟",a:["اللعب في الشارع","الثقة العمياء بالجميع","قول كل ما يخطر في البال","الشعور بأن الوقت لا ينتهي","الخوف من المظهر","الاستهتار بالصحة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس في أول دقائق من الاستيقاظ؟",a:["يتحققون من الجوال","يحاولون يتذكرون أحلامهم","يفكرون في يومهم","يبقون في السرير","يشربون الماء","يتمطون"],p:[36,22,18,12,8,4]},
+  {q:"أكثر شيء يحدث في آخر يوم قبل الإجازة؟",a:["الإنتاجية تنهار","الجميع يتحدث عن خططهم","المدير يعطي مهام أخيرة","كل شيء يتسرع","المزاج يرتفع","الساعة تسير ببطء"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يشتري الناس ولا يستخدمونه؟",a:["كتب","أدوات رياضية","أجهزة مطبخ","ملابس","اشتراكات تطبيقات","لعب أطفال"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يتحدث عنه الناس في التجمعات؟",a:["أخبار الناس","الغلاء وأسعار المعيشة","الرياضة","أخبار العمل","الذكريات القديمة","السياسة"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يحبه الناس في الشتاء؟",a:["النوم تحت الغطاء","المطر","الجو البارد المنعش","الشوربة والأكل الدافئ","الملابس الثقيلة","هدوء الليل"],p:[32,26,18,12,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكونون خائفين؟",a:["يتصلون بشخص قريب","يبتعدون عن المكان","يتنفسون بعمق","يقرأون أدعية","يتجمدون ولا يتحركون","يتظاهرون بالشجاعة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يندم الناس أنهم لم يقولوه لشخص قبل رحيله؟",a:["أحبك","شكراً","أنا فخور بك","اشتقت لك","أنت مهم لي","كنت على حق"],p:[34,22,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكون عندهم ضيوف؟",a:["يرتبون البيت بسرعة","يحضرون القهوة والشاي","يشترون أكل أو حلوى","يغيرون ملابسهم","يطفون التلفاز","يخفون الأغراض المبعثرة"],p:[32,26,18,12,8,4]},
+  {q:"أكثر ما يفرق بين الجيل القديم والجديد؟",a:["استخدام التكنولوجيا","طريقة التفكير والقيم","أسلوب التواصل","الاهتمامات والهوايات","النظرة للعمل","طريقة الادخار والإنفاق"],p:[32,24,20,12,8,4]},
+  {q:"أكثر شيء يجعل الناس يغيرون مطعمهم المفضل؟",a:["تراجع جودة الطعام","ارتفاع الأسعار","سوء الخدمة","تغيير الطاهي","قلة النظافة","وجود بديل أفضل"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يميز الشخص المتأخر دائماً؟",a:["عنده تبريرات كثيرة","لا يقدر يحسب الوقت","يسهر ولا يصحى","يتشتت قبل الخروج","ينسى أشياء ويرجع","يعتمد على آخرين"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يكون الكهرباء قاطع ليلاً؟",a:["يشغلون كشاف الجوال","يفتحون النوافذ","يخرجون لجلسة خارجية","ينامون مبكراً","يتذمرون ويشتكون","يشحنون الجوال بالسيارة"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يميز الشخص الكسول؟",a:["يؤجل كل شيء للغد","يجد أسباباً لعدم العمل","يطلب من الآخرين بدلاً عنه","يتحرك فقط للضرورة","ينام كثيراً","يتذمر من أي مهمة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يأكله الناس في السهرات؟",a:["شيبس ومشغلات","فواكه","حلويات وكيك","مندي أو كبسة","بيتزا","بسكويت وشوكولاتة"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يجعل الناس لا ينامون رغم التعب؟",a:["الجوال والشاشات","التفكير الزائد","الضوضاء","القهوة في وقت متأخر","عدم الراحة النفسية","الجوع"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يميز الأم في المنزل؟",a:["تعرف كل شيء يحدث","تحضر الأكل دائماً","تنظم الجميع","تسمع مشاكل الكل","دائماً مستيقظة للجميع","تحفظ أسرار الكل"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يخسرون في لعبة؟",a:["يتذرعون بأعذار","يطلبون جولة أخرى","يقبلون الخسارة بصمت","يتذمرون ويعترضون","يبتسمون رغم الألم","يتهمون اللعبة أو الحظ"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يشعرون بالفراغ الداخلي؟",a:["يتصفحون الجوال","يأكلون","يتصلون بصديق","يخرجون","يسمعون موسيقى","يبكون بدون سبب واضح"],p:[32,22,20,14,8,4]},
+  {q:"أكثر شيء يحبه الناس في الأجهزة القديمة؟",a:["الذكريات المرتبطة بها","متانتها وعمرها الطويل","بساطة استخدامها","الحنين للماضي","عدم حاجتها لتحديثات","إحساس الدفء فيها"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يضحك الناس منه في الأطفال الصغار؟",a:["كلامهم المضحك","أسئلتهم البريئة","تقليدهم للكبار","وجوههم عند الرفض","طريقة مشيهم","تبريراتهم الغريبة"],p:[30,28,18,14,6,4]},
+  {q:"أكثر شيء يميز الجيل الجديد؟",a:["إتقان التكنولوجيا","الوعي بحقوقهم","الجرأة والتعبير عن الرأي","الاهتمام بالمظهر","الانفتاح على العالم","البحث عن التوازن بين العمل والحياة"],p:[30,26,20,12,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يريدون تجنب موضوع معين؟",a:["يغيرون الموضوع فجأة","يتظاهرون بعدم السماع","يجيبون بإجابات مبهمة","يتشاغلون بجوالهم","يطلبون شيء من المطبخ","يتعللون بالنوم أو الانشغال"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يفعله الناس أول ما يصلون لمكان جديد؟",a:["يتصفحون المكان بنظرهم","يبحثون عن الحمام","يبحثون عن واي فاي","يطلبون شيئاً للشرب","يلتقطون صورة","يسألون عن الأسعار"],p:[28,24,22,16,6,4]},
+  {q:"أكثر شيء يحبه الناس في المنزل القديم؟",a:["الذكريات المرتبطة به","المساحة الكبيرة","الحي والجيران","الراحة النفسية","الاعتياد على كل تفصيل","روائح الطفولة"],p:[32,26,18,12,8,4]},
+  {q:"أكثر شيء يزعج الناس في التوصيل عبر التطبيقات؟",a:["التأخير عن الموعد","خطأ في الطلب","السائق لا يجد العنوان","الأكل يصل بارداً","ارتفاع رسوم التوصيل","إلغاء الطلب فجأة"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يفعله الناس في الليلة الأخيرة قبل سفر؟",a:["يسهرون على التجهيز","ينسون أشياء مهمة","يشككون في قرار السفر","يودعون الأهل","يعيدون ترتيب الحقيبة","لا ينامون من التشويش"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يجوعون في الليل؟",a:["يفتحون الثلاجة","يطلبون توصيل","يأكلون ما هو موفر","يحاولون ينامون على الجوع","يتذمرون ولا يعملون شيء","يطبخون شيئاً سريعاً"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يميز العلاقة مع الأخ الأكبر؟",a:["الحماية والدفاع","كثرة الأوامر والنصائح","الفخر والقدوة","التنافس والغيرة أحياناً","المشاركة في الذكريات","الصراحة التامة"],p:[28,26,20,16,6,4]},
+  {q:"أكثر شيء يزعج الناس في العمل من البيت؟",a:["التشتت والإلهاءات","صعوبة الفصل بين العمل والراحة","الوحدة وقلة التواصل","مشاكل الإنترنت","كثرة الاجتماعات الافتراضية","صعوبة التحفيز"],p:[32,24,18,14,8,4]},
+  {q:"أكثر شيء يفعله الناس لما يغضبون؟",a:["يصمتون ويبتعدون","يتكلمون بصوت عالٍ","يبكون","يكسرون الأشياء أو يضربون","يخرجون يمشون","يكتبون أو يعبرون بطريقتهم"],p:[30,26,20,12,8,4]},
+  {q:"أكثر شيء يجمع الأصدقاء القدامى؟",a:["الذكريات المشتركة","التفاهم بدون شرح","الصدق والوضوح","اللقاءات النادرة لكنها عميقة","الدعم في الأزمات","الضحك على مواقف قديمة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يكون عندهم امتحان بكرة؟",a:["يذاكرون في آخر لحظة","ينامون مبكراً","يتأخرون في النوم من القلق","يراجعون الملخصات","يتصلون بزميل للمراجعة","يتوكلون على الله ويتركونها"],p:[32,24,20,12,8,4]},
+  {q:"أكثر شيء يحبه الناس في وقت المطر؟",a:["الجلوس في المنزل","القهوة أو الشاي","النوم على صوت المطر","الخروج والتمشي","الأكل الدافئ","التصوير والتوثيق"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يجعل الناس يتذكرون يوم معين؟",a:["رائحة مميزة","أغنية سمعوها فيه","صورة قديمة","شخص ذكّرهم به","مكان زاروه","طعام أكلوه فيه"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يصنعه الناس في البيت للمرة الأولى؟",a:["قهوة أو شاي","بيض مقلي","معكرونة","سندويتش","عصير","أرز"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يصعب على الناس قوله بصراحة؟",a:["لا أعرف","أنا مخطئ","أحتاج مساعدة","أنا خايف","لا أريد","أنت أفضل مني في هذا"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يجعل الناس يشعرون بالامتنان؟",a:["الصحة والعافية","الأهل والأحبة","الاستقرار والأمان","الفرص التي حصلوا عليها","لحظة سعادة بسيطة","تجاوز صعوبة"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يصلهم رسالة غلط؟",a:["يتجاهلونها","يردون بمهذب وبالخطأ","يضحكون منها","يبلغون عنها","يحذفونها فوراً","يحفظونها فضولاً"],p:[30,26,20,14,6,4]},
+  {q:"أكثر شيء يجعل الناس يفقدون التركيز؟",a:["الجوال والإشعارات","الضوضاء","الجوع","التعب والنعاس","الأفكار المتراكمة","درجة الحرارة"],p:[34,22,18,14,8,4]},
+  {q:"أكثر شيء يميز البيت الدافئ عاطفياً؟",a:["الأهل والمحبة","رائحة الطعام","الهدوء والأمان","الترحيب بالضيوف","الضحك والمزاح","الذكريات المشتركة"],p:[32,24,20,14,6,4]},
+  {q:"أكثر شيء يفعله الناس لما يفشلون في شيء؟",a:["يحاولون مرة أخرى","يتوقفون ويفكرون","يبحثون عن السبب","يتحدثون مع أحد","يحزنون ثم يكملون","يتخلون عنه"],p:[28,24,22,16,6,4]},
+  {q:"أكثر شيء يمدح الناس بعضهم عليه؟",a:["الطعام اللذيذ","الشكل والمظهر","الذكاء والنجاح","الكرم","الأخلاق الطيبة","الرياضة واللياقة"],p:[28,26,22,14,6,4]},
+  {q:"أكثر شيء يتذكره الناس من المدرسة؟",a:["الأصدقاء","المعلمون المميزون","الفسحة والأكل","الاختبارات الصعبة","الرحلات المدرسية","الطابور الصباحي"],p:[34,24,18,12,8,4]},
+  {q:"أكثر شيء يجعل الناس يبكون في الأفلام؟",a:["مشاهد الفراق والوداع","وفاة شخصية محبوبة","لحظات الانتصار بعد معاناة","مشاهد الأطفال","التضحيات الكبيرة","النهايات المؤثرة"],p:[30,28,18,12,8,4]},
+  {q:"أكثر شيء يفعله الناس في نهاية السنة؟",a:["يراجعون أهداف السنة","يضعون أهداف جديدة","يحتفلون مع الأصدقاء","يتأملون ما مضى","يشترون أشياء جديدة","يتمنون تغييرات"],p:[28,26,20,14,8,4]},
+  {q:"أكثر شيء يشعر به الناس بعد تمرين رياضي؟",a:["الرضا والإنجاز","التعب الممتع","الجوع الشديد","الراحة النفسية","آلام العضلات","الرغبة في الاستمرار"],p:[30,24,22,14,6,4]},
+  {q:"أكثر شيء يفعله الناس عند رؤية حادث على الطريق؟",a:["يبطئون السيارة فضولاً","يستمرون ولا يتوقفون","يتصلون بالإسعاف","يصورون الحادث","يدعون للمصابين","يتعوذون"],p:[28,26,20,16,6,4]},
+  {q:"أكثر شيء يميز الإنسان السعيد؟",a:["ابتسامته الدائمة","قناعته بما عنده","علاقاته الجيدة","عدم مقارنة نفسه بالآخرين","امتنانه للصغائر","توازنه في الحياة"],p:[30,26,20,14,6,4]}
+];
+
+/* STATE */
+const S={qi:0,rev:QS.map(()=>new Array(6).fill(false)),wrong:0,rp:0,sc:[0,0],nm:['الفريق 1','الفريق 2'],qv:false,et:0,fazaa:[true,true],fazaaActive:false};
+const cq=()=>QS[S.qi];
+
+/* RENDER */
+function render(){
+  const q=cq();
+  document.getElementById('qc').textContent=`السؤال ${S.qi+1} من ${QS.length}`;
+  const qt=document.getElementById('qt');
+  qt.textContent=q.q; qt.className=S.qv?'':'blur';
+
+  // rp يُحسب في revAns مباشرة — هنا نعرضه فقط
+  const rpEl=document.getElementById('rp');
+  rpEl.textContent=S.rp;
+  rpEl.style.color=S.fazaaActive?'#ff6600':'#fff';
+  rpEl.style.textShadow=S.fazaaActive?'0 0 16px #ff6600':'none';
+  const rpLbl=document.querySelector('.cp-lbl');
+  if(rpLbl) rpLbl.textContent=S.fazaaActive?'نقاط الجولة ×2 ⚡':'نقاط الجولة';
+  document.getElementById('ts1').textContent=S.sc[0];
+  document.getElementById('ts2').textContent=S.sc[1];
+  document.getElementById('tn1').textContent=S.nm[0];
+  document.getElementById('tn2').textContent=S.nm[1];
+  document.getElementById('ts1').onclick=(e)=>{ e.stopPropagation(); openScoreEdit(1, document.getElementById('ts1')); };
+  document.getElementById('ts2').onclick=(e)=>{ e.stopPropagation(); openScoreEdit(2, document.getElementById('ts2')); };
+  document.getElementById('ab1').textContent=`▲ منح ${S.nm[0]}`;
+  document.getElementById('ab2').textContent=`▲ منح ${S.nm[1]}`;
+  const fz1=document.getElementById('fz1'); if(fz1&&!fz1.disabled) fz1.textContent=`⚡ فزعة ${S.nm[0]}`;
+  const fz2=document.getElementById('fz2'); if(fz2&&!fz2.disabled) fz2.textContent=`⚡ فزعة ${S.nm[1]}`;
+
+  [1,2,3].forEach(i=>{ document.getElementById(`xi${i}`).className='xi'+(i<=S.wrong?' on':''); });
+
+  const g=document.getElementById('ag'); g.innerHTML='';
+  q.a.forEach((a,i)=>{
+    const cell=document.createElement('div');
+    cell.className='ac'+(S.rev[S.qi][i]?' rev':'');
+    cell.onclick=()=>revAns(i);
+
+    // رقم الإجابة
+    const num=document.createElement('div'); num.className='an'; num.textContent=i+1;
+
+    // زر تعديل النقاط — يظهر فقط بعد إظهار السؤال
+    const editBtn=document.createElement('div');
+    editBtn.className='pts-edit-btn';
+    editBtn.textContent=q.p[i];
+    editBtn.title='اضغط لتعديل النقاط';
+    editBtn.setAttribute('data-i', i);
+    editBtn.style.display = S.qv ? 'block' : 'none';
+    editBtn.onclick=(e)=>{ e.stopPropagation(); openPtsEdit(i, editBtn); };
+
+    // الإجابة المكشوفة
+    const inner=document.createElement('div'); inner.className='ai';
+    const pts=document.createElement('div'); pts.className='ap'; pts.textContent=q.p[i];
+    const lbl=document.createElement('div'); lbl.className='al'; lbl.textContent=a;
+    inner.appendChild(pts); inner.appendChild(lbl);
+
+    cell.appendChild(num);
+    cell.appendChild(editBtn);
+    cell.appendChild(inner);
+    g.appendChild(cell);
+  });
+}
+
+
+
+/* ── SCORE EDITOR ── */
+let activeScorePopup=null;
+function openScoreEdit(t, el){
+  if(activeScorePopup){ activeScorePopup.remove(); activeScorePopup=null; }
+  const popup=document.createElement('div');
+  popup.className='score-popup';
+  const rect=el.getBoundingClientRect();
+  popup.style.top=Math.max(10, rect.bottom+8)+'px';
+  popup.style.left=(rect.left+rect.width/2)+'px';
+  popup.style.transform='translateX(-50%)';
+
+  const lbl=document.createElement('div'); lbl.className='sp-label';
+  lbl.textContent='تعديل نقاط '+S.nm[t-1];
+  popup.appendChild(lbl);
+
+  const val=document.createElement('div'); val.className='sp-val';
+  val.textContent=S.sc[t-1];
+  popup.appendChild(val);
+
+  const btns=document.createElement('div'); btns.className='sp-btns';
+  [-100,-50,-10,10,50,100].forEach(d=>{
+    const b=document.createElement('button');
+    b.className=d<0?'spb-m':'spb-p';
+    b.textContent=(d>0?'+':'')+d;
+    b.onclick=(e)=>{
+      e.stopPropagation();
+      S.sc[t-1]=Math.max(0, S.sc[t-1]+d);
+      document.getElementById('ts'+t).textContent=S.sc[t-1];
+      val.textContent=S.sc[t-1];
+    };
+    btns.appendChild(b);
+  });
+  popup.appendChild(btns);
+
+  const close=document.createElement('div'); close.className='sp-close';
+  close.textContent='✕ إغلاق';
+  close.onclick=(e)=>{ e.stopPropagation(); popup.remove(); activeScorePopup=null; };
+  popup.appendChild(close);
+
+  document.body.appendChild(popup);
+  activeScorePopup=popup;
+  setTimeout(()=>{ document.addEventListener('click', ()=>{ if(activeScorePopup){ activeScorePopup.remove(); activeScorePopup=null; } }, {once:true}); },50);
+}
+
+/* ── PTS EDITOR ── */
+let activePtsPopup=null;
+function openPtsEdit(i, el){
+  if(activePtsPopup){ activePtsPopup.remove(); activePtsPopup=null; }
+  const popup=document.createElement('div');
+  popup.className='pts-popup';
+  popup.style.position='fixed';
+  popup.style.zIndex='9999';
+
+  // حساب موقع الزر على الشاشة
+  const rect=el.getBoundingClientRect();
+  popup.style.top=(rect.top-60)+'px';
+  popup.style.left=(rect.left+rect.width/2)+'px';
+  popup.style.transform='translateX(-50%)';
+
+  const steps=[10,50,100];
+  steps.slice().reverse().forEach(s=>{
+    const b=document.createElement('button');
+    b.className='ppb-minus'; b.textContent=`-${s}`;
+    b.onclick=(e)=>{ e.stopPropagation(); adjustPts(i,-s,el,popup); };
+    popup.appendChild(b);
+  });
+  const val=document.createElement('span');
+  val.className='ppb-val'; val.id='ppb-current';
+  val.textContent=QS[S.qi].p[i];
+  popup.appendChild(val);
+  steps.forEach(s=>{
+    const b=document.createElement('button');
+    b.className='ppb-plus'; b.textContent=`+${s}`;
+    b.onclick=(e)=>{ e.stopPropagation(); adjustPts(i,+s,el,popup); };
+    popup.appendChild(b);
+  });
+
+  document.body.appendChild(popup);
+  activePtsPopup=popup;
+  setTimeout(()=>{ document.addEventListener('click', closePtsPopup, {once:true}); },50);
+}
+function adjustPts(i, delta, el, popup){
+  QS[S.qi].p[i]=Math.max(1, QS[S.qi].p[i]+delta);
+  // update edit button label
+  el.textContent=QS[S.qi].p[i];
+  // update popup value display
+  popup.querySelector('.ppb-val').textContent=QS[S.qi].p[i];
+  // update inner .ap badge if revealed
+  const cells=document.querySelectorAll('.ac');
+  if(cells[i]){
+    const apBadge=cells[i].querySelector('.ap');
+    if(apBadge) apBadge.textContent=QS[S.qi].p[i];
+  }
+  // recalc round pts
+  let rp=0; QS[S.qi].p.forEach((p,j)=>{ if(S.rev[S.qi][j]) rp+=S.fazaaActive?p*2:p; });
+  S.rp=rp; document.getElementById('rp').textContent=rp;
+}
+function closePtsPopup(){
+  if(activePtsPopup){ activePtsPopup.remove(); activePtsPopup=null; }
+}
+
+/* ── FAZAA ── */
+function useFazaa(t){
+  if(!S.fazaa[t-1]) return;
+  S.fazaa[t-1]=false;
+  S.fazaaActive=true;
+
+  // تحديث الزر
+  const btn=document.getElementById('fz'+t);
+  btn.disabled=true; btn.textContent='⚡ مفعّلة ×2';
+
+  // إعادة حساب النقاط المكشوفة بضعف
+  let rp=0; QS[S.qi].p.forEach((p,j)=>{ if(S.rev[S.qi][j]) rp+=p*2; });
+  S.rp=rp; document.getElementById('rp').textContent=rp;
+
+  // عرض الكارت
+  document.getElementById('fz-team-name').textContent=S.nm[t-1];
+  document.getElementById('fz-pts-val').textContent='×2 كل نقطة!';
+  document.getElementById('fazaa-overlay').classList.add('show');
+
+  // كونفيتي
+  const cols=['#FFD700','#FF4444','#44FF88','#FF44FF','#00DDFF'];
+  for(let i=0;i<60;i++) setTimeout(()=>{
+    const d=document.createElement('div'); d.className='cd';
+    d.style.cssText=`left:${Math.random()*100}vw;top:-10px;background:${cols[i%cols.length]};animation-duration:${2+Math.random()*1.5}s`;
+    document.body.appendChild(d); setTimeout(()=>d.remove(),4000);
+  },i*25);
+}
+function closeFazaa(){
+  document.getElementById('fazaa-overlay').classList.remove('show');
+}
+
+
+/* ════════ LOTTERY ════════ */
+let lotCfg = { teams: 2, perteam: 2 };
+let lotPlayers = [];
+
+function showLottery(){
+  // init players based on teams * perteam
+  const needed = lotCfg.teams * lotCfg.perteam;
+  if(lotPlayers.length === 0){
+    lotPlayers = Array.from({length: needed}, (_,i) => '');
+  }
+  document.getElementById('lot-result').classList.remove('show');
+  document.getElementById('lot-start-btn').classList.remove('show');
+  document.getElementById('lot-teams-val').textContent = lotCfg.teams;
+  document.getElementById('lot-perteam-val').textContent = lotCfg.perteam;
+  renderLotPlayers();
+  document.getElementById('lottery-screen').classList.add('show');
+}
+
+function lotChange(key, delta){
+  if(key === 'teams'){
+    lotCfg.teams = Math.max(2, Math.min(6, lotCfg.teams + delta));
+    document.getElementById('lot-teams-val').textContent = lotCfg.teams;
+  } else {
+    lotCfg.perteam = Math.max(1, Math.min(8, lotCfg.perteam + delta));
+    document.getElementById('lot-perteam-val').textContent = lotCfg.perteam;
+  }
+  // adjust players list
+  const needed = lotCfg.teams * lotCfg.perteam;
+  while(lotPlayers.length < needed) lotPlayers.push('');
+  renderLotPlayers();
+}
+
+function renderLotPlayers(){
+  const grid = document.getElementById('lot-players-grid');
+  grid.innerHTML = '';
+  lotPlayers.forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'lot-player-row';
+    const inp = document.createElement('input');
+    inp.className = 'lot-player-inp'; inp.type = 'text';
+    inp.value = name; inp.placeholder = `لاعب ${i+1}...`;
+    inp.oninput = () => { lotPlayers[i] = inp.value; };
+    const rm = document.createElement('button');
+    rm.className = 'lot-rm-btn'; rm.textContent = '✕';
+    rm.onclick = () => { lotPlayers.splice(i,1); renderLotPlayers(); };
+    row.appendChild(rm); row.appendChild(inp);
+    grid.appendChild(row);
+  });
+}
+
+function lotAddPlayer(){
+  lotPlayers.push('');
+  renderLotPlayers();
+  const inputs = document.querySelectorAll('.lot-player-inp');
+  if(inputs.length) inputs[inputs.length-1].focus();
+}
+
+function lotDraw(){
+  const names = lotPlayers.map(n => n.trim()).filter(n => n);
+  const needed = lotCfg.teams * lotCfg.perteam;
+  if(names.length < needed){
+    alert(`تحتاج ${needed} لاعب على الأقل! (${lotCfg.teams} فرق × ${lotCfg.perteam} لاعبين)`);
+    return;
+  }
+
+  // Shuffle
+  const shuffled = [...names].sort(() => Math.random() - 0.5);
+
+  // Split into teams
+  const teamColors = ['#cc2200','#0044cc','#00aa44','#8800cc','#cc8800','#00aacc'];
+  const teamNames  = ['الفريق الأحمر','الفريق الأزرق','الفريق الأخضر','الفريق البنفسجي','الفريق الذهبي','الفريق السماوي'];
+  const grid = document.getElementById('lot-teams-grid');
+  grid.innerHTML = '';
+
+  for(let t = 0; t < lotCfg.teams; t++){
+    const members = shuffled.slice(t * lotCfg.perteam, (t+1) * lotCfg.perteam);
+    const card = document.createElement('div');
+    card.className = 'lot-team-card';
+    card.style.animationDelay = (t * 0.1) + 's';
+
+    const lbl = document.createElement('span');
+    lbl.className = 'lot-team-name-lbl';
+    lbl.textContent = `🏳️ ${teamNames[t] || 'الفريق '+(t+1)}`;
+    lbl.style.color = teamColors[t] || '#FFB800';
+    card.appendChild(lbl);
+
+    const mems = document.createElement('div');
+    mems.className = 'lot-team-members';
+    members.forEach(m => {
+      const tag = document.createElement('div');
+      tag.className = 'lot-member-tag';
+      tag.textContent = m;
+      mems.appendChild(tag);
+    });
+    card.appendChild(mems);
+    grid.appendChild(card);
+  }
+
+  document.getElementById('lot-result').classList.add('show');
+  document.getElementById('lot-start-btn').classList.add('show');
+
+  // confetti
+  const cols=['#FFD700','#FF4444','#44FF88','#4488FF','#FF44FF','#00DDFF'];
+  for(let i=0;i<60;i++) setTimeout(()=>{
+    const d=document.createElement('div'); d.className='cd';
+    d.style.cssText=`left:${Math.random()*100}vw;top:-10px;background:${cols[i%cols.length]};animation-duration:${2+Math.random()*1.5}s`;
+    document.body.appendChild(d); setTimeout(()=>d.remove(),4000);
+  },i*25);
+}
+
+function lotSkip(){
+  document.getElementById('lottery-screen').classList.remove('show');
+  startGame();
+}
+
+function lotStartGame(){
+  document.getElementById('lottery-screen').classList.remove('show');
+  startGame();
+}
+
+function startGame(){
+  const intro=document.getElementById('intro');
+  intro.classList.add('hide');
+  setTimeout(()=>{ intro.style.display='none'; document.getElementById('game').classList.add('active'); render(); },750);
+}
+
+function toggleQ(){ S.qv=!S.qv; render(); }
+
+function revAns(i){
+  if(S.rev[S.qi][i]) return;
+  S.rev[S.qi][i]=true;
+  // إضافة النقاط — مضاعفة لو الفزعة مفعّلة
+  const pts = QS[S.qi].p[i];
+  S.rp += S.fazaaActive ? pts*2 : pts;
+  const rpEl=document.getElementById('rp');
+  rpEl.textContent=S.rp;
+  rpEl.style.color=S.fazaaActive?'#ff6600':'#fff';
+  rpEl.style.textShadow=S.fazaaActive?'0 0 16px #ff6600':'none';
+  const rpLbl=document.querySelector('.cp-lbl');
+  if(rpLbl) rpLbl.textContent=S.fazaaActive?'نقاط الجولة ×2 ⚡':'نقاط الجولة';
+  render();
+  playApplause();
+  const cells=document.querySelectorAll('.ac');
+  cells[i].style.boxShadow='0 0 26px rgba(0,200,80,.65)';
+  setTimeout(()=>{ if(cells[i]) cells[i].style.boxShadow=''; },700);
+}
+
+function revealAll(){ cq().a.forEach((_,i)=>{ if(!S.rev[S.qi][i]) setTimeout(()=>revAns(i),i*160); }); }
+
+
+function playApplause(){
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    const sr=ac.sampleRate, dur=1.2;
+    const buf=ac.createBuffer(2,sr*dur,sr);
+    for(let ch=0;ch<2;ch++){
+      const d=buf.getChannelData(ch);
+      for(let i=0;i<d.length;i++){
+        const t=i/sr, p=t/dur;
+        // تصفيق: ضوضاء متقطعة بتردد منتظم
+        const rate=8+p*4; // يتسارع
+        const clap=Math.abs(Math.sin(Math.PI*rate*t));
+        const clap2=Math.abs(Math.sin(Math.PI*(rate*1.13)*t+0.4));
+        const noise=(Math.random()*2-1);
+        const burst=Math.pow(Math.max(0, clap*clap2), 2.5);
+        const env=(1-Math.exp(-t*8))*Math.exp(-p*1.2);
+        d[i]=(burst*0.7+noise*burst*0.5)*env*(ch===0?1:0.93+(Math.random()-0.5)*0.08);
+      }
+    }
+    const src=ac.createBufferSource();
+    src.buffer=buf;
+    const hp=ac.createBiquadFilter();
+    hp.type='highpass'; hp.frequency.value=800;
+    const lp=ac.createBiquadFilter();
+    lp.type='lowpass'; lp.frequency.value=8000;
+    const gain=ac.createGain();
+    gain.gain.setValueAtTime(2.5,ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01,ac.currentTime+dur);
+    src.connect(hp); hp.connect(lp); lp.connect(gain); gain.connect(ac.destination);
+    src.start();
+  }catch(e){}
+}
+
+function playBuzzer(){
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    const sr=ac.sampleRate;
+
+    // صوت EHHHH - باز خطأ تلفزيوني
+    // نغمة منخفضة حادة زي برامج المسابقات
+    const dur=0.8;
+    const buf=ac.createBuffer(1,sr*dur,sr);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++){
+      const t=i/sr, p=t/dur;
+      // موجتان قريبتان تخلقان تشويش (beating)
+      const f1=180, f2=175;
+      const wave=Math.sin(2*Math.PI*f1*t)*0.5 + Math.sin(2*Math.PI*f2*t)*0.5;
+      // تشويه حاد
+      const dist=Math.tanh(wave*3)*0.8;
+      // envelope: هجوم فوري وتلاشي
+      const env=(1-Math.exp(-t*60))*Math.pow(1-p,0.6);
+      d[i]=dist*env;
+    }
+
+    const src=ac.createBufferSource();
+    src.buffer=buf;
+
+    // فلتر bandpass يعطيه طابع "باز"
+    const bp=ac.createBiquadFilter();
+    bp.type='bandpass';
+    bp.frequency.value=200;
+    bp.Q.value=0.8;
+
+    const gain=ac.createGain();
+    gain.gain.value=2.0;
+
+    src.connect(bp); bp.connect(gain); gain.connect(ac.destination);
+    src.start();
+  }catch(e){}
+}
+
+function addWrong(){
+  if(S.wrong>=3) return;
+  S.wrong++; render();
+  playBuzzer();
+  const rf=document.getElementById('rf');
+  rf.classList.remove('f'); void rf.offsetWidth; rf.classList.add('f');
+  setTimeout(()=>rf.classList.remove('f'),700);
+  const wo=document.getElementById('wo');
+  wo.classList.remove('f'); void wo.offsetWidth; wo.classList.add('f');
+  setTimeout(()=>wo.classList.remove('f'),1500);
+}
+
+function award(t){
+  if(S.rp===0) return;
+  S.sc[t-1]+=S.rp;
+  const el=document.getElementById(`ts${t}`);
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  S.rp=0; render();
+}
+
+function resetRound(){
+  S.rev[S.qi]=new Array(6).fill(false); S.wrong=0; S.rp=0; S.qv=false; S.fazaaActive=false; render();
+}
+function resetFazaa(){
+  S.fazaa=[true,true]; S.fazaaActive=false;
+  ['fz1','fz2'].forEach((id,i)=>{
+    const b=document.getElementById(id);
+    b.disabled=false; b.textContent='⚡ فزعة جواد';
+  });
+}
+function prevQ(){ if(S.qi>0){ S.qi--; S.wrong=0; S.qv=false; S.fazaaActive=false; S.rp=0; render(); } }
+function runJTParticles(){
+  const cv=document.getElementById('jtCanvas');
+  if(!cv) return;
+  cv.width=window.innerWidth; cv.height=window.innerHeight;
+  const ctx=cv.getContext('2d');
+  const pts=[];
+  const cx=cv.width/2, cy=cv.height/2;
+  for(let i=0;i<120;i++){
+    const angle=Math.random()*Math.PI*2;
+    const speed=2+Math.random()*6;
+    pts.push({
+      x:cx, y:cy,
+      vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed,
+      life:1, decay:0.012+Math.random()*0.018,
+      r:2+Math.random()*3,
+      color:`hsl(${180+Math.random()*60},100%,${60+Math.random()*30}%)`
+    });
+  }
+  let frame=0;
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    pts.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy;
+      p.vy+=0.08; // gravity
+      p.life-=p.decay;
+      if(p.life<=0) return;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+      ctx.fillStyle=p.color;
+      ctx.globalAlpha=p.life;
+      ctx.fill();
+      ctx.globalAlpha=1;
+    });
+    frame++;
+    if(frame<140) requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,cv.width,cv.height);
+  }
+  requestAnimationFrame(draw);
+}
+
+function nextQ(){
+  if(S.qi<QS.length-1){
+    const ov=document.getElementById('jawad-transition');
+    document.getElementById('jq-num').textContent='السؤال '+(S.qi+2)+' من '+QS.length;
+    ov.classList.remove('show');
+    ov.querySelectorAll('.jt-ring,.jt-flash,.jt-sweep,.jt-ff,.jt-name,.jt-qnum').forEach(el=>{
+      el.style.animation='none'; void el.offsetWidth; el.style.animation='';
+    });
+    ov.classList.add('show');
+    runJTParticles();
+    setTimeout(()=>{ S.qi++; S.wrong=0; S.qv=false; S.fazaaActive=false; S.rp=0; render(); },1000);
+    setTimeout(()=>{ ov.classList.remove('show'); },2100);
+  } else showWinner();
+}
+
+function showWinner(){
+  const tie=S.sc[0]===S.sc[1];
+  const w=S.sc[0]>S.sc[1]?0:1;
+
+  // label
+  document.getElementById('ws-winner-label').textContent = tie ? '🤝 تعادل!' : `الفائز: ${S.nm[w]}`;
+
+  // build team cards
+  const row=document.getElementById('ws-teams-row');
+  row.innerHTML='';
+  [0,1].forEach(i=>{
+    const isWinner=!tie&&i===w;
+    const card=document.createElement('div');
+    card.className='ws-team-card '+(isWinner?'winner-card':'loser-card');
+    card.innerHTML=`
+      <span class="ws-badge">${isWinner?'🥇':'🥈'}</span>
+      <span class="ws-tname">${S.nm[i]}</span>
+      <span class="ws-tpts">${S.sc[i]}</span>
+      <span class="ws-tpts-lbl">نقطة</span>
+      <span class="ws-rank">${isWinner?'🏆 الفائز':tie?'🤝 تعادل':'الوصيف'}</span>
+    `;
+    row.appendChild(card);
+  });
+
+  document.getElementById('ws').classList.add('show');
+
+  // confetti for winner
+  const cols=['#FFD700','#FF4444','#44FF88','#4488FF','#FF44FF','#FF8844','#FFB800','#00DDFF'];
+  for(let i=0;i<100;i++) setTimeout(()=>{
+    const d=document.createElement('div');
+    d.className='cd';
+    const size=6+Math.random()*10;
+    d.style.cssText=`left:${Math.random()*100}vw;top:-20px;width:${size}px;height:${size}px;background:${cols[i%cols.length]};animation-duration:${2.5+Math.random()*2}s;border-radius:${Math.random()>0.5?'50%':'2px'}`;
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(),5000);
+  },i*30);
+}
+
+function openEdit(t){ S.et=t; document.getElementById('ni').value=S.nm[t-1]; document.getElementById('nm').classList.add('open'); setTimeout(()=>document.getElementById('ni').focus(),100); }
+function saveName(){ const v=document.getElementById('ni').value.trim(); if(v){S.nm[S.et-1]=v; render();} closeModal(); }
+function closeModal(){ document.getElementById('nm').classList.remove('open'); }
+
+document.getElementById('ni').addEventListener('keydown',e=>{ if(e.key==='Enter')saveName(); if(e.key==='Escape')closeModal(); });
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('nm').classList.contains('open')) return;
+  if(e.key==='ArrowRight') prevQ();
+  if(e.key==='ArrowLeft')  nextQ();
+  if(e.key==='x'||e.key==='X') addWrong();
+  if(e.key===' '){ e.preventDefault(); toggleQ(); }
+  if(e.key==='1'&&!e.ctrlKey) award(1);
+  if(e.key==='2'&&!e.ctrlKey) award(2);
+  const n=parseInt(e.key);
+  if(n>=1&&n<=6&&!e.ctrlKey&&!e.altKey) revAns(n-1);
+});
+</script>
+</body>
+</html>
